@@ -54,7 +54,7 @@ export function useTema(): [Tema, (t: Tema) => void] {
     const aplicar = () => {
       const oscuro = tema === 'oscuro' || (tema === 'sistema' && mq.matches)
       document.documentElement.classList.toggle('dark', oscuro)
-      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', oscuro ? '#0a0a0a' : '#059669')
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', oscuro ? '#0a0a0a' : '#111827')
     }
     aplicar()
     try {

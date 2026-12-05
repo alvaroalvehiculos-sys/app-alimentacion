@@ -25,7 +25,7 @@ export default defineConfig(({ mode }) => ({
     mode === 'gas' && viteSingleFile({ removeViteModuleLoader: true }),
     mode !== 'gas' && VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
+      includeAssets: ['favicon.svg', 'icono-180.png'],
       manifest: {
         name: 'Proteína & Barriga Plana',
         short_name: 'Proteína',
@@ -35,12 +35,13 @@ export default defineConfig(({ mode }) => ({
         scope: '.',
         display: 'standalone',
         orientation: 'portrait',
-        background_color: '#0b0f0d',
-        theme_color: '#059669',
+        background_color: '#111827',
+        theme_color: '#111827',
         icons: [
-          { src: 'pwa-192.png', sizes: '192x192', type: 'image/png' },
-          { src: 'pwa-512.png', sizes: '512x512', type: 'image/png' },
-          { src: 'pwa-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          { src: 'icono-192.png', sizes: '192x192', type: 'image/png' },
+          { src: 'icono-512.png', sizes: '512x512', type: 'image/png' },
+          // El dibujo cabe en la zona segura, así que el mismo PNG sirve como «maskable»
+          { src: 'icono-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
       workbox: { globPatterns: ['**/*.{js,css,html,svg,png,woff2}'] },
