@@ -13,7 +13,7 @@ var ARCHIVO_DATOS = 'proteina-barriga-plana-datos.json';
 function doGet() {
   return HtmlService.createHtmlOutputFromFile('Index')
     .setTitle('Proteína')
-    .setFaviconUrl('https://alvaroalvehiculos-sys.github.io/app-alimentacion/icono-512.png')
+    .setFaviconUrl('https://alvaroalvehiculos-sys.github.io/app-alimentacion/icono-512-v3.png')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1, viewport-fit=cover')
     .addMetaTag('apple-mobile-web-app-capable', 'yes')
     .addMetaTag('mobile-web-app-capable', 'yes');
