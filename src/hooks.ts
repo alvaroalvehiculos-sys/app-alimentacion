@@ -1,0 +1,99 @@
+import { useEffect, useMemo, useState } from 'react'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { ALIMENTOS } from './data/alimentos'
+import { db, leerPerfil } from './db'
+import { hoyISO } from './lib/fechas'
+import { GUSTOS_POR_DEFECTO, type Gustos } from './lib/recomendaciones'
+import type { Alimento, Perfil } from './types'
+
+/** undefined = cargando · null = sin configurar */
+export function usePerfil(): Perfil | null | undefined {
+  return useLiveQuery(leerPerfil, [])
+}
+
+/** Alimentos de la semilla + los creados por el usuario */
+export function useCatalogo(): { lista: Alimento[]; mapa: Map<string, Alimento> } {
+  const propios = useLiveQuery(() => db.propios.toArray(), [])
+  return useMemo(() => {
+    const lista = [...(propios ?? []), ...ALIMENTOS]
+    return { lista, mapa: new Map(lista.map((a) => [a.id, a])) }
+  }, [propios])
+}
+
+/** Fecha de hoy y hora actual; se refresca cada minuto y al volver a la app */
+export function useAhora(): { hoy: string; hora: number } {
+  const leer = () => ({ hoy: hoyISO(), hora: new Date().getHours() })
+  const [ahora, setAhora] = useState(leer)
+  useEffect(() => {
+    const tic = () => setAhora((prev) => {
+      const n = leer()
+      return n.hoy === prev.hoy && n.hora === prev.hora ? prev : n
+    })
+    const id = setInterval(tic, 60_000)
+    document.addEventListener('visibilitychange', tic)
+    return () => {
+      clearInterval(id)
+      document.removeEventListener('visibilitychange', tic)
+    }
+  }, [])
+  return ahora
+}
+
+export type Tema = 'sistema' | 'claro' | 'oscuro'
+
+export function useTema(): [Tema, (t: Tema) => void] {
+  const [tema, setTema] = useState<Tema>(() => {
+    try {
+      return (localStorage.getItem('tema') as Tema) || 'sistema'
+    } catch {
+      return 'sistema'
+    }
+  })
+  useEffect(() => {
+    const mq = matchMedia('(prefers-color-scheme: dark)')
+    const aplicar = () => {
+      const oscuro = tema === 'oscuro' || (tema === 'sistema' && mq.matches)
+      document.documentElement.classList.toggle('dark', oscuro)
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', oscuro ? '#0a0a0a' : '#059669')
+    }
+    aplicar()
+    try {
+      localStorage.setItem('tema', tema)
+    } catch {
+      /* almacenamiento bloqueado: el tema no se recuerda */
+    }
+    mq.addEventListener('change', aplicar)
+    return () => mq.removeEventListener('change', aplicar)
+  }, [tema])
+  return [tema, setTema]
+}
+
+export function useOscuro(): boolean {
+  const [oscuro, setOscuro] = useState(() => document.documentElement.classList.contains('dark'))
+  useEffect(() => {
+    const obs = new MutationObserver(() => setOscuro(document.documentElement.classList.contains('dark')))
+    obs.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
+    return () => obs.disconnect()
+  }, [])
+  return oscuro
+}
+
+/** ¿Seguir el plan de diciembre? (activado por defecto; se cambia en Ajustes) */
+export function usePlanActivo(): boolean {
+  const fila = useLiveQuery(() => db.ajustes.get('planActivo'), [])
+  return (fila?.valor as boolean | undefined) ?? true
+}
+
+export function guardarPlanActivo(activo: boolean): Promise<string> {
+  return db.ajustes.put({ clave: 'planActivo', valor: activo })
+}
+
+/** Gustos para las recomendaciones: lo que no te gusta y si prefieres cocinar poco */
+export function useGustos(): Gustos {
+  const fila = useLiveQuery(() => db.ajustes.get('gustos'), [])
+  return useMemo(() => ({ ...GUSTOS_POR_DEFECTO, ...(fila?.valor as Partial<Gustos> | undefined) }), [fila])
+}
+
+export function guardarGustos(gustos: Gustos): Promise<string> {
+  return db.ajustes.put({ clave: 'gustos', valor: gustos })
+}

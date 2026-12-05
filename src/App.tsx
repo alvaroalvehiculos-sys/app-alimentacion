@@ -1,0 +1,111 @@
+import { lazy, Suspense, useState } from 'react'
+import { Avisos, EstadoDrive } from './components/ui'
+import { useAhora, usePerfil, useTema } from './hooks'
+import Ajustes from './pages/Ajustes'
+import Anadir from './pages/Anadir'
+import Hoy from './pages/Hoy'
+import Inicio from './pages/Inicio'
+import type { Comida } from './types'
+
+// Las gráficas (Recharts) se cargan solo al abrir Progreso
+const Progreso = lazy(() => import('./pages/Progreso'))
+
+type Pestana = 'hoy' | 'anadir' | 'progreso' | 'ajustes'
+
+const ICONOS: Record<Pestana, string> = {
+  hoy: 'M12 3a9 9 0 1 0 9 9M12 7v5l3 2',
+  anadir: 'M12 5v14M5 12h14',
+  progreso: 'M4 19V5M4 19h16M8 15l4-5 3 3 4-6',
+  ajustes: 'M4 7h10M18 7h2M4 17h2M10 17h10M16 4.5v5M8 14.5v5',
+}
+const NOMBRES: Record<Pestana, string> = { hoy: 'Hoy', anadir: 'Añadir', progreso: 'Progreso', ajustes: 'Ajustes' }
+
+function comidaPorHora(h: number): Comida {
+  if (h < 11) return 'desayuno'
+  if (h < 16) return 'comida'
+  if (h < 19) return 'snack'
+  return 'cena'
+}
+
+export default function App() {
+  const perfil = usePerfil()
+  const { hoy, hora } = useAhora()
+  const [pestana, setPestana] = useState<Pestana>('hoy')
+  const [fechaElegida, setFecha] = useState<string | null>(null)
+  const [comida, setComida] = useState<Comida | null>(null)
+  useTema()
+
+  const fecha = fechaElegida ?? hoy
+  const ir = (p: Pestana) => {
+    setPestana(p)
+    window.scrollTo(0, 0)
+  }
+
+  if (perfil === undefined) return <div className="tenue flex min-h-dvh items-center justify-center">Cargando…</div>
+  if (perfil === null) return <Inicio />
+
+  return (
+    <div className="mx-auto min-h-dvh max-w-md px-3 pb-28 pt-[calc(0.75rem+env(safe-area-inset-top))]">
+      {pestana === 'hoy' && (
+        <Hoy
+          perfil={perfil}
+          fecha={fecha}
+          hoy={hoy}
+          hora={hora}
+          onFecha={(f) => setFecha(f === hoy ? null : f)}
+          onAnadir={(c) => {
+            setComida(c)
+            ir('anadir')
+          }}
+        />
+      )}
+      {pestana === 'anadir' && (
+        <Anadir fecha={fecha} hoy={hoy} comida={comida ?? comidaPorHora(hora)} onComida={setComida} onVolver={() => ir('hoy')} />
+      )}
+      {pestana === 'progreso' && (
+        <Suspense fallback={<p className="tenue p-6 text-center">Cargando…</p>}>
+        <Progreso
+          perfil={perfil}
+          hoy={hoy}
+          onDia={(f) => {
+            setFecha(f === hoy ? null : f)
+            ir('hoy')
+          }}
+        />
+        </Suspense>
+      )}
+      {pestana === 'ajustes' && <Ajustes perfil={perfil} />}
+
+      <div className="mt-3"><EstadoDrive /></div>
+      <Avisos />
+
+      <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-stone-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur dark:border-neutral-800 dark:bg-neutral-900/95">
+        <div className="mx-auto flex max-w-md">
+          {(Object.keys(NOMBRES) as Pestana[]).map((p) => {
+            const activa = p === pestana
+            return (
+              <button
+                key={p}
+                onClick={() => {
+                  if (p === 'anadir' && pestana !== 'anadir') setComida(null)
+                  ir(p)
+                }}
+                aria-current={activa ? 'page' : undefined}
+                className={`flex min-h-16 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium ${
+                  activa ? 'text-emerald-600 dark:text-emerald-400' : 'tenue'
+                }`}
+              >
+                <span className={p === 'anadir' ? `flex h-8 w-12 items-center justify-center rounded-full ${activa ? 'bg-emerald-600 text-white' : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'}` : ''}>
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                    <path d={ICONOS[p]} />
+                  </svg>
+                </span>
+                {NOMBRES[p]}
+              </button>
+            )
+          })}
+        </div>
+      </nav>
+    </div>
+  )
+}

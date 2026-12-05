@@ -1,0 +1,154 @@
+import { useRef, useState } from 'react'
+import FormularioPerfil, { perfilValido } from '../components/FormularioPerfil'
+import { avisar, Segmentos } from '../components/ui'
+import { borrarTodo, exportarDatos, guardarPerfil, importarDatos } from '../db'
+import { PLAN } from '../data/plan'
+import { guardarGustos, guardarPlanActivo, useCatalogo, useGustos, usePlanActivo, useTema, type Tema } from '../hooks'
+import { fechaCorta } from '../lib/fechas'
+import { hoyISO } from '../lib/fechas'
+import type { Perfil } from '../types'
+
+export default function Ajustes({ perfil }: { perfil: Perfil }) {
+  const [borrador, setBorrador] = useState<Partial<Perfil>>(perfil)
+  const [tema, setTema] = useTema()
+  const archivo = useRef<HTMLInputElement>(null)
+  const planActivo = usePlanActivo()
+  const gustos = useGustos()
+  const { mapa } = useCatalogo()
+
+  const cambiar = (p: Partial<Perfil>) => {
+    setBorrador(p)
+    if (perfilValido(p)) guardarPerfil(p) // sin botón de guardar: se aplica al momento
+  }
+
+  const exportar = async () => {
+    const blob = new Blob([await exportarDatos()], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `proteina-barriga-plana-${hoyISO()}.json`
+    a.click()
+    URL.revokeObjectURL(url)
+    avisar('Copia exportada')
+  }
+
+  const importar = async (f: File | undefined) => {
+    if (!f) return
+    if (!confirm('Importar una copia sustituye TODOS los datos actuales de la app. ¿Continuar?')) return
+    try {
+      await importarDatos(await f.text())
+      avisar('Copia importada')
+      setTimeout(() => location.reload(), 600)
+    } catch (e) {
+      alert(e instanceof Error ? e.message : 'No se ha podido importar el archivo.')
+    }
+  }
+
+  return (
+    <div className="space-y-4">
+      <header className="px-1">
+        <h1 className="text-lg font-extrabold leading-tight">Ajustes</h1>
+        <p className="tenue text-xs">Los cambios se aplican al instante.</p>
+      </header>
+
+      <FormularioPerfil perfil={borrador} onCambio={cambiar} />
+      {!perfilValido(borrador) && (
+        <p className="rounded-xl bg-amber-100 p-3 text-sm text-amber-900 dark:bg-amber-950/70 dark:text-amber-100">
+          Hay algún dato vacío o fuera de rango; hasta que lo corrijas se mantienen los objetivos anteriores.
+        </p>
+      )}
+
+      <section className="tarjeta">
+        <label className="flex items-start gap-3">
+          <input type="checkbox" className="mt-1 h-5 w-5 accent-emerald-600" checked={planActivo} onChange={(e) => guardarPlanActivo(e.target.checked)} />
+          <span>
+            <span className="block font-bold">Seguir el {PLAN.nombre.toLowerCase()}</span>
+            <span className="tenue block text-xs">
+              Del {fechaCorta(PLAN.desde)} al {fechaCorta(PLAN.hasta)}: menú fijo de lunes a sábado (bajo en FODMAP, sin pan), domingos y
+              festivos libres. Si lo desactivas, vuelven las recomendaciones normales.
+            </span>
+          </span>
+        </label>
+      </section>
+
+      <section className="tarjeta space-y-3">
+        <h2 className="font-bold">Mis gustos</h2>
+        <label className="flex items-start gap-3">
+          <input
+            type="checkbox" className="mt-1 h-5 w-5 accent-emerald-600" checked={gustos.cocinarPoco}
+            onChange={(e) => guardarGustos({ ...gustos, cocinarPoco: e.target.checked })}
+          />
+          <span>
+            <span className="block text-sm font-semibold">Cocinar poco</span>
+            <span className="tenue block text-xs">
+              Solo se recomiendan platos de 15 minutos o menos: plancha, microondas, freidora de aire, vasitos y cosas ya hechas.
+            </span>
+          </span>
+        </label>
+        <div>
+          <p className="text-sm font-semibold">No me gusta</p>
+          <p className="tenue text-xs">
+            No salen en las recomendaciones. Para añadir uno: búscalo en «Añadir», ábrelo y marca «No me gusta».
+          </p>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {gustos.noMeGusta.length === 0 && <span className="tenue text-sm">Nada por ahora.</span>}
+            {gustos.noMeGusta.map((id) => (
+              <button
+                key={id}
+                className="chip bg-stone-200 !px-3 !py-1.5 !text-xs text-stone-800 dark:bg-neutral-800 dark:text-stone-200"
+                onClick={() => guardarGustos({ ...gustos, noMeGusta: gustos.noMeGusta.filter((x) => x !== id) })}
+                aria-label={`Quitar ${mapa.get(id)?.nombre ?? id} de «No me gusta»`}
+              >
+                {mapa.get(id)?.nombre ?? id} ✕
+              </button>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="tarjeta space-y-2">
+        <h2 className="font-bold">Apariencia</h2>
+        <Segmentos<Tema>
+          etiqueta="Tema"
+          valor={tema}
+          onCambio={setTema}
+          opciones={[{ valor: 'sistema', texto: 'Automático' }, { valor: 'claro', texto: 'Claro' }, { valor: 'oscuro', texto: 'Oscuro' }]}
+        />
+      </section>
+
+      <section className="tarjeta space-y-3">
+        <div>
+          <h2 className="font-bold">Copia de seguridad</h2>
+          <p className="tenue text-xs">
+            Tus datos viven solo en este navegador. Exporta una copia de vez en cuando (y siempre antes de cambiar de móvil).
+          </p>
+        </div>
+        <div className="grid grid-cols-2 gap-2">
+          <button className="btn-suave" onClick={exportar}>Exportar JSON</button>
+          <button className="btn-suave" onClick={() => archivo.current?.click()}>Importar JSON</button>
+          <input
+            ref={archivo} type="file" accept="application/json,.json" className="hidden"
+            onChange={(e) => {
+              importar(e.target.files?.[0])
+              e.target.value = ''
+            }}
+          />
+        </div>
+        <button
+          className="btn-peligro w-full"
+          onClick={async () => {
+            if (!confirm('Se borrarán el perfil, todo lo apuntado, pesos, favoritos y alimentos propios. No se puede deshacer. ¿Borrar todo?')) return
+            await borrarTodo()
+          }}
+        >
+          Borrar todos los datos
+        </button>
+      </section>
+
+      <p className="tenue px-1 text-xs leading-relaxed">
+        Esta app es orientativa y no sustituye a un médico o nutricionista. Si la hinchazón es persistente o dolorosa, consúltalo.
+      </p>
+      <p className="tenue px-1 text-[11px]">Proteína &amp; Barriga Plana · v1.0 · Valores nutricionales aproximados (BEDCA / USDA).</p>
+    </div>
+  )
+}

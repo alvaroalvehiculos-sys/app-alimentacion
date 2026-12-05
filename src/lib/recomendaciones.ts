@@ -1,0 +1,240 @@
+import type { Alimento, Comida, Dia, ItemPlato, Macros, Objetivos, Plato } from '../types'
+import { PLATOS, PROTEINA_MINIMA } from '../data/platos'
+import { macrosDe, sumar } from './calculo'
+import { numeroDia, sumarDias } from './fechas'
+
+export type Catalogo = Map<string, Alimento>
+
+/** Hash FNV-1a de un texto → entero sin signo de 32 bits */
+export function semilla(texto: string): number {
+  let h = 0x811c9dc5
+  for (let i = 0; i < texto.length; i++) {
+    h ^= texto.charCodeAt(i)
+    h = Math.imul(h, 0x01000193)
+  }
+  return h >>> 0
+}
+
+function mulberry32(a: number): () => number {
+  return () => {
+    a = (a + 0x6d2b79f5) | 0
+    let t = Math.imul(a ^ (a >>> 15), 1 | a)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+/** Baraja determinista (Fisher-Yates con semilla) */
+export function barajar<T>(lista: T[], seed: number): T[] {
+  const r = mulberry32(seed)
+  const out = [...lista]
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(r() * (i + 1))
+    ;[out[i], out[j]] = [out[j], out[i]]
+  }
+  return out
+}
+
+/**
+ * Orden de los platos dentro de un ciclo (un ciclo = tantos días como platos haya).
+ * Cada ciclo se baraja con una semilla distinta y se retocan sus dos primeros puestos para que
+ * no coincidan con los dos últimos del ciclo anterior: así nunca se repite plato en 3 días seguidos.
+ */
+export function ordenCiclo(ids: string[], clave: string, ciclo: number): string[] {
+  const ordenados = [...ids].sort()
+  const base = (c: number) => barajar(ordenados, semilla(`${clave}:${c}`))
+  const orden = base(ciclo)
+  const n = orden.length
+  if (n >= 6) {
+    // El retoque solo toca los puestos 0,1 y 2…n-3, así que los dos últimos del ciclo anterior son los de su baraja base
+    const previos = base(ciclo - 1).slice(-2)
+    for (const pos of [0, 1]) {
+      if (!previos.includes(orden[pos])) continue
+      for (let j = 2; j <= n - 3; j++) {
+        if (!previos.includes(orden[j])) {
+          ;[orden[pos], orden[j]] = [orden[j], orden[pos]]
+          break
+        }
+      }
+    }
+  }
+  return orden
+}
+
+export function macrosItems(items: ItemPlato[], cat: Catalogo): Macros {
+  return sumar(items.map((i) => {
+    const a = cat.get(i.alimento)
+    return a ? macrosDe(a, i.gramos) : macrosDe({ kcal: 0, prot: 0, hc: 0, grasa: 0, fibra: 0 }, 0)
+  }))
+}
+
+export function platoPuedeHinchar(plato: Plato, cat: Catalogo): boolean {
+  return plato.items.some((i) => cat.get(i.alimento)?.puedeHinchar)
+}
+
+export interface Gustos {
+  /** Ids de alimentos que no quieres ver en las recomendaciones */
+  noMeGusta: string[]
+  /** Recomendar solo platos de 15 min o menos */
+  cocinarPoco: boolean
+}
+
+export const GUSTOS_POR_DEFECTO: Gustos = { noMeGusta: ['coliflor'], cocinarPoco: true }
+export const MINUTOS_COCINAR_POCO = 15
+
+/**
+ * Aplica tus gustos a la lista de platos: quita los que llevan algo que no te gusta y, con «cocinar poco»,
+ * deja solo los rápidos (si en una comida quedan menos de 6, se mantienen todos los de esa comida).
+ */
+export function filtrarPlatos(platos: Plato[], gustos: Gustos): Plato[] {
+  const fuera = new Set(gustos.noMeGusta)
+  const validos = platos.filter((p) => !p.items.some((i) => fuera.has(i.alimento)))
+  if (!gustos.cocinarPoco) return validos
+  return (['desayuno', 'comida', 'cena', 'snack'] as Comida[]).flatMap((c) => {
+    const deComida = validos.filter((p) => p.comida === c)
+    const rapidos = deComida.filter((p) => (p.minutos ?? 99) <= MINUTOS_COCINAR_POCO)
+    return rapidos.length >= 6 ? rapidos : deComida
+  })
+}
+
+/** Platos candidatos de una comida. Con `evitarHinchazon` se apartan los que llevan alimentos que pueden hinchar. */
+export function poolPlatos(comida: Comida, evitarHinchazon: boolean, cat: Catalogo, platos: Plato[] = PLATOS): Plato[] {
+  const todos = platos.filter((p) => p.comida === comida)
+  if (!evitarHinchazon) return todos
+  const suaves = todos.filter((p) => !platoPuedeHinchar(p, cat))
+  return suaves.length >= 6 ? suaves : todos
+}
+
+/**
+ * Las 3 opciones del día para una comida. La primera es la recomendación principal.
+ * Depende solo de la fecha: mismo día, mismas sugerencias.
+ */
+export function opcionesDelDia(
+  comida: Comida,
+  fecha: string,
+  cat: Catalogo,
+  evitarHinchazon = false,
+  platos: Plato[] = PLATOS,
+): Plato[] {
+  const pool = poolPlatos(comida, evitarHinchazon, cat, platos)
+  const n = pool.length
+  if (n === 0) return []
+  const dia = numeroDia(fecha)
+  const ciclo = Math.floor(dia / n)
+  const pos = ((dia % n) + n) % n
+  const orden = ordenCiclo(pool.map((p) => p.id), comida, ciclo)
+  const salto = Math.max(1, Math.floor(n / 3))
+  const elegidos = [...new Set([orden[pos], orden[(pos + salto) % n], orden[(pos + 2 * salto) % n]])]
+  return elegidos.map((id) => pool.find((p) => p.id === id)!)
+}
+
+/** Reparto de los objetivos del día entre las comidas */
+export const REPARTO: Record<Comida, { kcal: number; prot: number }> = {
+  desayuno: { kcal: 0.25, prot: 0.25 },
+  comida: { kcal: 0.35, prot: 0.32 },
+  cena: { kcal: 0.28, prot: 0.3 },
+  snack: { kcal: 0.12, prot: 0.13 },
+}
+
+export interface MetaComida {
+  kcal: number
+  prot: number
+}
+
+export function metaComida(comida: Comida, obj: Objetivos): MetaComida {
+  return { kcal: obj.kcal * REPARTO[comida].kcal, prot: obj.prot * REPARTO[comida].prot }
+}
+
+export interface PlatoEscalado {
+  plato: Plato
+  items: ItemPlato[]
+  macros: Macros
+  factor: number
+  puedeHinchar: boolean
+}
+
+/** Un alimento cuenta como "fuente de proteína" si ≥35 % de sus kcal vienen de la proteína */
+function esFuenteProteina(a: Alimento | undefined): boolean {
+  return !!a && a.kcal > 0 && (a.prot * 4) / a.kcal >= 0.35
+}
+
+const limitar = (x: number, min: number, max: number) => Math.min(max, Math.max(min, x))
+
+/**
+ * Escala las raciones de un plato para acercarse a la meta de proteína y de calorías.
+ * Usa dos factores: uno para las fuentes de proteína (pollo, pescado, huevo, lácteos…) y otro para
+ * el acompañamiento (hidratos, verdura, grasa), de modo que se puedan cuadrar las dos metas a la vez.
+ * Nunca baja del mínimo de proteína de esa comida. Los alimentos por unidades se redondean a unidades.
+ */
+export function escalarPlato(plato: Plato, meta: MetaComida, cat: Catalogo): PlatoEscalado {
+  const prote = plato.items.filter((i) => esFuenteProteina(cat.get(i.alimento)))
+  const resto = plato.items.filter((i) => !esFuenteProteina(cat.get(i.alimento)))
+  const mp = macrosItems(prote, cat)
+  const mr = macrosItems(resto, cat)
+  const minProt = PROTEINA_MINIMA[plato.comida]
+  let fp = 1
+  let fr = 1
+  if (mp.prot <= 0 || mr.kcal <= 0) {
+    // Sin separación posible: un único factor, dando más peso a la proteína
+    const total = mp.prot + mr.prot
+    const kcal = mp.kcal + mr.kcal
+    const f = 0.65 * (total > 0 ? meta.prot / total : 1) + 0.35 * (kcal > 0 ? meta.kcal / kcal : 1)
+    fp = fr = limitar(f, Math.max(0.6, total > 0 ? minProt / total : 0.6), 2)
+  } else {
+    // Dos pasadas: proteína con el acompañamiento actual, luego calorías con el acompañamiento
+    for (let i = 0; i < 3; i++) {
+      fp = limitar((meta.prot - fr * mr.prot) / mp.prot, 0.6, 2)
+      fr = limitar((meta.kcal - fp * mp.kcal) / mr.kcal, 0.6, 2)
+    }
+    const minimo = (minProt - fr * mr.prot) / mp.prot
+    if (fp < minimo) fp = Math.min(2.5, minimo)
+  }
+  const items = plato.items.map((i) => {
+    const a = cat.get(i.alimento)
+    const g = i.gramos * (esFuenteProteina(a) ? fp : fr)
+    if (a?.unidad) {
+      const u = a.racion.gramos
+      return { alimento: i.alimento, gramos: Math.max(1, Math.round(g / u)) * u }
+    }
+    return { alimento: i.alimento, gramos: Math.max(5, Math.round(g / 5) * 5) }
+  })
+  return { plato, items, macros: macrosItems(items, cat), factor: fp, puedeHinchar: platoPuedeHinchar(plato, cat) }
+}
+
+export interface MetaCena extends MetaComida {
+  reajustada: boolean
+  /** g de proteína añadidos respecto a una cena normal */
+  extraProt: number
+}
+
+/**
+ * Meta de la cena. A partir de media tarde (16 h) o con la comida ya apuntada, si lo comido
+ * hasta entonces deja la proteína corta, la cena sube su proteína (hasta +60 %) para compensar.
+ */
+export function metaCena(params: {
+  objetivos: Objetivos
+  /** Lo comido en el día sin contar la cena */
+  consumido: Macros
+  hora: number
+  comidaApuntada: boolean
+  snackApuntado: boolean
+}): MetaCena {
+  const { objetivos, consumido, hora, comidaApuntada, snackApuntado } = params
+  const base = metaComida('cena', objetivos)
+  if (hora < 16 && !comidaApuntada) return { ...base, reajustada: false, extraProt: 0 }
+  const reservaSnack = snackApuntado ? { kcal: 0, prot: 0 } : metaComida('snack', objetivos)
+  const faltaProt = objetivos.prot - consumido.prot - reservaSnack.prot
+  if (faltaProt <= base.prot + 5) return { ...base, reajustada: false, extraProt: 0 }
+  const prot = Math.min(faltaProt, base.prot * 1.6)
+  const faltaKcal = objetivos.kcal - consumido.kcal - reservaSnack.kcal
+  const kcal = Math.min(base.kcal * 1.25, Math.max(base.kcal * 0.8, faltaKcal))
+  return { kcal, prot, reajustada: true, extraProt: Math.round(prot - base.prot) }
+}
+
+export const UMBRAL_HINCHAZON = 4
+
+/** ¿Hay hinchazón alta (≥4) hoy o en los `ventana - 1` días anteriores? */
+export function hinchazonReciente(dias: Pick<Dia, 'fecha' | 'hinchazon'>[], fecha: string, ventana = 3): boolean {
+  const desde = sumarDias(fecha, -(ventana - 1))
+  return dias.some((d) => d.fecha >= desde && d.fecha <= fecha && (d.hinchazon ?? 0) >= UMBRAL_HINCHAZON)
+}

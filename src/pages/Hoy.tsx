@@ -1,0 +1,476 @@
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useLiveQuery } from 'dexie-react-hooks'
+import HojaAlimento from '../components/HojaAlimento'
+import { Anillo, avisar, Barra, fmt, Hoja, MacrosLinea } from '../components/ui'
+import { CONSEJOS } from '../data/consejos'
+import { actualizarDia, apuntarVarios, db } from '../db'
+import { PLAN } from '../data/plan'
+import { PLATOS } from '../data/platos'
+import { useCatalogo, useGustos, usePlanActivo } from '../hooks'
+import { estadoNutriente, macrosDe, objetivosDelDia, textoAyuda, totalRegistros } from '../lib/calculo'
+import { fechaLarga, numeroDia, sumarDias } from '../lib/fechas'
+import {
+  escalarPlato, filtrarPlatos, hinchazonReciente, metaCena, metaComida, opcionesDelDia, type MetaCena, type PlatoEscalado,
+} from '../lib/recomendaciones'
+import { diaDePlan, HORARIO_AYUNO, platoFijo, platosCompatibles } from '../lib/plan'
+import { COMIDAS, NOMBRE_COMIDA, type Alimento, type Comida, type Dia, type Perfil, type Registro } from '../types'
+
+interface Tarjeta {
+  rec: PlatoEscalado
+  titulo: string
+  reajuste: number
+}
+
+const VASO_ML = 250
+const NIVELES_HINCHAZON = ['Nada', 'Poca', 'Algo', 'Bastante', 'Mucha']
+
+export default function Hoy(props: {
+  perfil: Perfil
+  fecha: string
+  hoy: string
+  hora: number
+  onFecha: (f: string) => void
+  onAnadir: (c: Comida) => void
+}) {
+  const { perfil, fecha, hoy, onFecha } = props
+  const { mapa } = useCatalogo()
+  const registros = useLiveQuery(() => db.registros.where('fecha').equals(fecha).sortBy('ts'), [fecha]) ?? []
+  const dia = useLiveQuery(() => db.dias.get(fecha), [fecha])
+  const diasRecientes =
+    useLiveQuery(() => db.dias.where('fecha').between(sumarDias(fecha, -2), fecha, true, true).toArray(), [fecha]) ?? []
+
+  const esHoy = fecha === hoy
+  const hora = esHoy ? props.hora : 23
+  const obj = useMemo(() => objetivosDelDia(perfil, dia?.entreno), [perfil, dia?.entreno])
+  const total = useMemo(() => totalRegistros(registros), [registros])
+  const agua = dia?.aguaMl ?? 0
+  const evitar = hinchazonReciente(diasRecientes, fecha)
+  const planActivo = usePlanActivo()
+  const plan = planActivo ? diaDePlan(fecha) : null
+  const menu = plan?.tipo === 'menu' ? plan : null
+  const gustos = useGustos()
+  const platos = useMemo(() => filtrarPlatos(PLATOS, gustos), [gustos])
+  const compatibles = useMemo(() => platosCompatibles(mapa, platos), [mapa, platos])
+  const porComida = (c: Comida) => registros.filter((r) => r.comida === c)
+
+  const cena: MetaCena = metaCena({
+    objetivos: obj,
+    consumido: totalRegistros(registros.filter((r) => r.comida !== 'cena')),
+    hora,
+    comidaApuntada: porComida('comida').length > 0,
+    snackApuntado: porComida('snack').length > 0,
+  })
+
+  const faltaProt = Math.max(0, Math.round(obj.prot - total.prot))
+
+  return (
+    <div className="space-y-3">
+      <header className="flex items-center justify-between gap-2 px-1">
+        <button className="btn-suave w-11 !px-0 text-xl" onClick={() => onFecha(sumarDias(fecha, -1))} aria-label="Día anterior">‹</button>
+        <div className="text-center">
+          <h1 className="text-lg font-extrabold leading-tight">{esHoy ? 'Hoy' : fechaLarga(fecha)}</h1>
+          {esHoy ? (
+            <p className="tenue text-xs">{fechaLarga(fecha)}</p>
+          ) : (
+            <button className="text-xs font-semibold text-emerald-700 dark:text-emerald-400" onClick={() => onFecha(hoy)}>Volver a hoy</button>
+          )}
+        </div>
+        <button className="btn-suave w-11 !px-0 text-xl" disabled={esHoy} onClick={() => onFecha(sumarDias(fecha, 1))} aria-label="Día siguiente">›</button>
+      </header>
+
+      {/* Progreso del día */}
+      <section className="tarjeta" aria-label="Progreso del día">
+        <div className="flex items-center justify-around gap-3">
+          <Anillo etiqueta="Proteína" valor={total.prot} objetivo={obj.prot} estado={estadoNutriente('prot', total.prot, obj.prot)} tam={156} grosor={15}>
+            <span className="tenue text-[11px] font-semibold uppercase tracking-wide">Proteína</span>
+            <span className="text-4xl font-extrabold tabular-nums leading-none">{fmt(total.prot)}</span>
+            <span className="tenue text-xs">de {obj.prot} g</span>
+            <span className="mt-0.5 text-[11px] font-semibold">{faltaProt > 0 ? `faltan ${faltaProt} g` : '¡cumplida!'}</span>
+          </Anillo>
+          <div className="flex flex-col items-center gap-2">
+            <Anillo etiqueta="Calorías" valor={total.kcal} objetivo={obj.kcal} estado={estadoNutriente('kcal', total.kcal, obj.kcal)} tam={104} grosor={10}>
+              <span className="text-xl font-extrabold tabular-nums leading-none">{fmt(total.kcal)}</span>
+              <span className="tenue text-[11px]">de {fmt(obj.kcal)} kcal</span>
+            </Anillo>
+            <button
+              aria-pressed={!!dia?.entreno}
+              onClick={() => actualizarDia(fecha, { entreno: !dia?.entreno })}
+              className={`chip !px-3 !py-1.5 !text-xs ${
+                dia?.entreno ? 'bg-emerald-600 text-white' : 'bg-stone-100 text-stone-700 dark:bg-neutral-800 dark:text-stone-300'
+              }`}
+            >
+              {dia?.entreno ? '✓ Día de entreno (+150 kcal)' : 'Hoy entreno'}
+            </button>
+          </div>
+        </div>
+        <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3">
+          <Barra etiqueta="Hidratos" unidad="g" valor={total.hc} objetivo={obj.hc} estado={estadoNutriente('hc', total.hc, obj.hc)} />
+          <Barra etiqueta="Grasas" unidad="g" valor={total.grasa} objetivo={obj.grasa} estado={estadoNutriente('grasa', total.grasa, obj.grasa)} />
+          <Barra etiqueta="Fibra" unidad="g" valor={total.fibra} objetivo={obj.fibra} estado={estadoNutriente('fibra', total.fibra, obj.fibra)} />
+          <Barra etiqueta="Agua" unidad="ml" valor={agua} objetivo={obj.agua} estado={estadoNutriente('agua', agua, obj.agua)} />
+        </div>
+        <p className="tenue mt-3 flex flex-wrap gap-x-3 text-[11px]">
+          <span><i className="mr-1 inline-block h-2 w-2 rounded-full bg-emerald-500" />vas bien</span>
+          <span><i className="mr-1 inline-block h-2 w-2 rounded-full bg-amber-500" />te quedas corto</span>
+          <span><i className="mr-1 inline-block h-2 w-2 rounded-full bg-red-500" />te pasas</span>
+        </p>
+        <p className="mt-3 rounded-xl bg-emerald-50 p-3 text-sm font-medium text-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-100" aria-live="polite">
+          {textoAyuda(total, obj, mapa)}
+        </p>
+      </section>
+
+      {evitar && (
+        <p className="rounded-2xl bg-amber-100 p-3 text-sm text-amber-900 dark:bg-amber-950/70 dark:text-amber-100" role="status">
+          <b>Modo antihinchazón activo.</b> Has marcado hinchazón alta estos días, así que las recomendaciones evitan de momento los
+          alimentos que pueden hinchar (legumbres, lácteos con lactosa, coles, cebolla…).
+        </p>
+      )}
+
+      {plan?.tipo === 'pendiente' && (
+        <p className="rounded-2xl bg-sky-100 p-3 text-sm text-sky-900 dark:bg-sky-950/70 dark:text-sky-100" role="status">
+          <b>{PLAN.nombre}:</b> empieza {plan.faltan === 1 ? 'mañana' : `en ${plan.faltan} días`} (lunes 7). Hasta entonces, recomendaciones normales.
+          Buen momento para hacer la compra y cocinar por adelantado.
+        </p>
+      )}
+      {menu && (
+        <div className="rounded-2xl bg-sky-100 p-3 text-sm text-sky-900 dark:bg-sky-950/70 dark:text-sky-100" role="status">
+          <p><b>{PLAN.nombre} · semana {menu.semana} de 4.</b> {menu.cambios}. Sin pan y bajo en FODMAP.</p>
+          <p className="mt-1 text-xs">{HORARIO_AYUNO[menu.ayuno]}. En ayunas: agua, café solo, té e infusiones.</p>
+          {dia?.entreno && <p className="mt-1 text-xs">Entreno fuerte: añade 50 g más de arroz o 150 g más de patata en la comida.</p>}
+        </div>
+      )}
+      {plan?.tipo === 'libre' && (
+        <div className="rounded-2xl bg-sky-100 p-3 text-sm text-sky-900 dark:bg-sky-950/70 dark:text-sky-100" role="status">
+          <p><b>{plan.motivo} · día libre del plan.</b> Come lo que te apetezca, pero mantén proteína en cada comida.</p>
+          <p className="mt-1 text-xs">
+            Para saber qué te hincha, toma solo un «sospechoso» (pan, cebolla, legumbres o leche) y puntúa mañana tu hinchazón.
+            Al día siguiente: ayuno de 14 h y agua abundante.
+          </p>
+        </div>
+      )}
+
+      {COMIDAS.map((c) => {
+        // Con menú del plan: 1.ª opción = plato del plan (cantidades fijas); las otras, alternativas compatibles
+        const motor = menu ? opcionesDelDia(c, fecha, mapa, true, compatibles).slice(0, 2) : opcionesDelDia(c, fecha, mapa, evitar, platos)
+        const opciones = menu ? [menu.platos[c], ...motor] : motor
+        const indice = opciones.length ? (dia?.opcion?.[c] ?? 0) % opciones.length : 0
+        const meta = c === 'cena' ? cena : metaComida(c, obj)
+        const tarjetas: Tarjeta[] = opciones.map((plato, i) => {
+          const delPlan = !!menu && i === 0
+          return {
+            rec: delPlan ? platoFijo(plato, mapa) : escalarPlato(plato, meta, mapa),
+            titulo: delPlan ? PLAN.nombre : menu ? 'Alternativa compatible' : 'Recomendación',
+            reajuste: c === 'cena' && cena.reajustada && !delPlan ? cena.extraProt : 0,
+          }
+        })
+        return (
+          <BloqueComida
+            key={c}
+            comida={c}
+            fecha={fecha}
+            dia={dia}
+            registros={porComida(c)}
+            mapa={mapa}
+            tarjetas={tarjetas}
+            indice={indice}
+            onAnadir={() => props.onAnadir(c)}
+          />
+        )
+      })}
+
+      {/* Agua */}
+      <section className="tarjeta">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="font-bold">Agua</h2>
+            <p className="tenue text-sm tabular-nums">
+              <b className="text-stone-900 dark:text-stone-100">{fmt(agua)} ml</b> de {fmt(obj.agua)} ml · {Math.round(agua / VASO_ML)} vasos
+            </p>
+          </div>
+          <div className="flex gap-2">
+            <button className="btn-suave w-11 !px-0 text-xl" disabled={agua <= 0} onClick={() => actualizarDia(fecha, { aguaMl: Math.max(0, agua - VASO_ML) })} aria-label="Quitar 250 ml">−</button>
+            <button className="btn bg-sky-600 text-white hover:bg-sky-700" onClick={() => actualizarDia(fecha, { aguaMl: agua + VASO_ML })}>+250 ml</button>
+          </div>
+        </div>
+      </section>
+
+      <Hinchazon fecha={fecha} dia={dia} />
+      <Consejo fecha={fecha} />
+    </div>
+  )
+}
+
+function BloqueComida(props: {
+  comida: Comida
+  fecha: string
+  dia: Dia | undefined
+  registros: Registro[]
+  mapa: Map<string, Alimento>
+  tarjetas: Tarjeta[]
+  indice: number
+  onAnadir: () => void
+}) {
+  const { comida, fecha, registros, mapa, tarjetas, indice } = props
+  const n = tarjetas.length
+  const recomendado = tarjetas[indice]?.rec ?? null
+  const [verSugerencia, setVerSugerencia] = useState(false)
+  const [editando, setEditando] = useState<Registro | null>(null)
+  const [guardando, setGuardando] = useState(false)
+  const total = totalRegistros(registros)
+  const hayApuntes = registros.length > 0
+  const mostrar = n > 0 && (!hayApuntes || verSugerencia)
+  const elegir = (i: number) => actualizarDia(fecha, { opcion: { ...props.dia?.opcion, [comida]: ((i % n) + n) % n } })
+
+  // Carrusel: se desliza con el dedo; la opción visible queda guardada como elegida
+  const carril = useRef<HTMLDivElement>(null)
+  const montado = useRef(false)
+  const espera = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const visible = () => {
+    const el = carril.current
+    if (!el) return indice
+    const distancia = (i: number) => Math.abs((el.children[i] as HTMLElement).offsetLeft - el.offsetLeft - el.scrollLeft)
+    let mejor = 0
+    for (let i = 1; i < el.children.length; i++) if (distancia(i) < distancia(mejor)) mejor = i
+    return mejor
+  }
+  useLayoutEffect(() => {
+    const el = carril.current
+    if (!el) {
+      montado.current = false
+      return
+    }
+    const destino = el.children[indice] as HTMLElement | undefined
+    if (destino && visible() !== indice)
+      el.scrollTo({ left: destino.offsetLeft - el.offsetLeft, behavior: montado.current ? 'smooth' : 'instant' })
+    montado.current = true
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [indice, mostrar, fecha])
+  useEffect(() => () => clearTimeout(espera.current), [])
+  const alDeslizar = () => {
+    clearTimeout(espera.current)
+    espera.current = setTimeout(() => {
+      const i = visible()
+      if (i !== indice) elegir(i)
+    }, 140)
+  }
+
+  return (
+    <section className="tarjeta" aria-label={NOMBRE_COMIDA[comida]}>
+      <div className="flex items-baseline justify-between gap-2">
+        <h2 className="text-base font-bold">{NOMBRE_COMIDA[comida]}</h2>
+        {hayApuntes && (
+          <span className="tabular-nums text-xs">
+            <b>{fmt(total.kcal)} kcal</b> · <b className="text-emerald-700 dark:text-emerald-400">P {fmt(total.prot)} g</b>
+          </span>
+        )}
+      </div>
+
+      {mostrar && (
+        <div
+          ref={carril}
+          onScroll={alDeslizar}
+          className="-mx-1 mt-2 flex snap-x snap-mandatory gap-2 overflow-x-auto overscroll-x-contain px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          role="group"
+          aria-roledescription="carrusel"
+          aria-label={`Opciones de ${NOMBRE_COMIDA[comida].toLowerCase()}: desliza para cambiar`}
+        >
+          {tarjetas.map((t, i) => (
+            <div
+              key={t.rec.plato.id}
+              aria-hidden={i !== indice}
+              className="flex w-full shrink-0 snap-center snap-always flex-col rounded-xl border border-dashed border-emerald-400/70 bg-emerald-50/60 p-3 dark:border-emerald-700 dark:bg-emerald-950/30"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-400">
+                  {t.titulo} · opción {i + 1} de {n}
+                </span>
+                <span className="flex gap-1" aria-hidden>
+                  {tarjetas.map((_, j) => (
+                    <i key={j} className={`h-1.5 w-1.5 rounded-full ${j === i ? 'bg-emerald-600' : 'bg-emerald-600/25'}`} />
+                  ))}
+                </span>
+              </div>
+              <p className="mt-1 font-semibold leading-snug">{t.rec.plato.nombre}</p>
+              <p className="tenue mt-0.5 text-xs leading-relaxed">
+                {t.rec.items.map((it) => {
+                  const a = mapa.get(it.alimento)
+                  const uds = a?.unidad ? ` (${Math.round(it.gramos / a.racion.gramos)} ud.)` : ''
+                  return `${it.gramos} g ${a?.nombre.toLowerCase() ?? it.alimento}${uds}`
+                }).join(' · ')}
+              </p>
+              <MacrosLinea m={t.rec.macros} className="mt-1.5" />
+              {(t.reajuste > 0 || t.rec.puedeHinchar || t.rec.plato.minutos != null) && (
+                <div className="mt-1.5 flex flex-wrap gap-1.5">
+                  {t.rec.plato.minutos != null && (
+                    <span className="chip bg-stone-200/80 text-stone-700 dark:bg-neutral-800 dark:text-stone-300">⏱ {t.rec.plato.minutos} min</span>
+                  )}
+                  {t.reajuste > 0 && (
+                    <span className="chip bg-emerald-600 text-white">Cena reajustada: +{t.reajuste} g de proteína para compensar</span>
+                  )}
+                  {t.rec.puedeHinchar && (
+                    <span className="chip bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300">Lleva algo que puede hinchar</span>
+                  )}
+                </div>
+              )}
+              <div className="mt-auto flex gap-2 pt-3">
+                <button
+                  className="btn-primario flex-1"
+                  tabIndex={i === indice ? 0 : -1}
+                  onClick={async () => {
+                    await apuntarVarios(fecha, comida, t.rec.items, mapa)
+                    setVerSugerencia(false)
+                    avisar(`Añadido a ${NOMBRE_COMIDA[comida].toLowerCase()}`)
+                  }}
+                >
+                  ✓ Lo he comido
+                </button>
+                {n > 1 && (
+                  <button className="btn-suave" tabIndex={i === indice ? 0 : -1} onClick={() => elegir(i + 1)}>
+                    ↻ Otra opción
+                  </button>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {hayApuntes && (
+        <ul className="mt-2 divide-y divide-stone-200 dark:divide-neutral-800">
+          {registros.map((r) => {
+            const m = macrosDe(r.por100, r.gramos)
+            return (
+              <li key={r.id} className="flex items-center gap-1">
+                <button className="min-h-12 flex-1 py-1.5 text-left" onClick={() => setEditando(r)} aria-label={`Editar ${r.nombre}`}>
+                  <span className="block text-sm font-medium leading-snug">{r.nombre}</span>
+                  <span className="tenue block tabular-nums text-xs">
+                    {fmt(r.gramos)} g · {fmt(m.kcal)} kcal · <span className="font-semibold text-emerald-700 dark:text-emerald-400">P {fmt(m.prot)}</span> · HC {fmt(m.hc)} · G {fmt(m.grasa)}
+                  </span>
+                </button>
+                <button className="tenue min-h-11 w-10 text-lg" onClick={() => db.registros.delete(r.id!)} aria-label={`Borrar ${r.nombre}`}>✕</button>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+
+      <div className="mt-3 flex flex-wrap gap-2">
+        <button className="btn-suave flex-1" onClick={props.onAnadir}>+ Añadir</button>
+        {hayApuntes && recomendado && (
+          <button className="btn-suave" onClick={() => setVerSugerencia((v) => !v)}>{verSugerencia ? 'Ocultar sugerencia' : 'Sugerencia'}</button>
+        )}
+        {registros.length >= 2 && (
+          <button className="btn-suave" onClick={() => setGuardando(true)} aria-label="Guardar como comida habitual">★ Habitual</button>
+        )}
+      </div>
+
+      {editando && (
+        <HojaAlimento
+          nombre={editando.nombre}
+          por100={editando.por100}
+          racion={mapa.get(editando.alimentoId)?.racion}
+          gramosIniciales={editando.gramos}
+          textoBoton="Guardar cambios"
+          onCerrar={() => setEditando(null)}
+          onGuardar={async (gramos) => {
+            await db.registros.update(editando.id!, { gramos })
+            setEditando(null)
+          }}
+          onBorrar={async () => {
+            await db.registros.delete(editando.id!)
+            setEditando(null)
+          }}
+        />
+      )}
+      {guardando && <GuardarHabitual comida={comida} registros={registros} onCerrar={() => setGuardando(false)} />}
+    </section>
+  )
+}
+
+function GuardarHabitual({ comida, registros, onCerrar }: { comida: Comida; registros: Registro[]; onCerrar: () => void }) {
+  const [nombre, setNombre] = useState(`Mi ${NOMBRE_COMIDA[comida].toLowerCase().replace(/s$/, '')} habitual`)
+  return (
+    <Hoja titulo="Guardar como comida habitual" onCerrar={onCerrar}>
+      <p className="tenue mb-3 text-sm">
+        Guarda estos {registros.length} alimentos juntos para añadirlos de un toque otro día desde «Añadir».
+      </p>
+      <label className="etiqueta" htmlFor="nombre-habitual">Nombre</label>
+      <input id="nombre-habitual" className="campo" value={nombre} onChange={(e) => setNombre(e.target.value)} autoFocus onFocus={(e) => e.target.select()} />
+      <p className="tenue mt-2 text-xs">{registros.map((r) => `${fmt(r.gramos)} g ${r.nombre}`).join(' · ')}</p>
+      <button
+        className="btn-primario mt-4 !min-h-12 w-full"
+        disabled={!nombre.trim()}
+        onClick={async () => {
+          await db.habituales.add({ nombre: nombre.trim(), items: registros.map((r) => ({ alimento: r.alimentoId, gramos: r.gramos })) })
+          avisar('Comida habitual guardada')
+          onCerrar()
+        }}
+      >
+        Guardar
+      </button>
+    </Hoja>
+  )
+}
+
+function Hinchazon({ fecha, dia }: { fecha: string; dia: Dia | undefined }) {
+  const [nota, setNota] = useState('')
+  const cargado = dia !== undefined
+  useEffect(() => {
+    setNota(dia?.nota ?? '')
+    // Solo al cambiar de día o al terminar de cargar: mientras se escribe manda el estado local
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fecha, cargado])
+  return (
+    <section className="tarjeta">
+      <h2 className="font-bold">Hinchazón del día</h2>
+      <p className="tenue text-xs">1 = nada · 5 = mucha. Toca otra vez para quitarla.</p>
+      <div className="mt-2 grid grid-cols-5 gap-1.5" role="group" aria-label="Hinchazón del 1 al 5">
+        {NIVELES_HINCHAZON.map((texto, i) => {
+          const n = i + 1
+          const activo = dia?.hinchazon === n
+          const color = n >= 4 ? 'bg-amber-500 text-white' : 'bg-emerald-600 text-white'
+          return (
+            <button
+              key={n}
+              aria-pressed={activo}
+              onClick={() => actualizarDia(fecha, { hinchazon: activo ? undefined : n })}
+              className={`flex min-h-14 flex-col items-center justify-center rounded-xl text-lg font-bold ${activo ? color : 'bg-stone-100 dark:bg-neutral-800'}`}
+            >
+              {n}
+              <span className="text-[10px] font-medium opacity-80">{texto}</span>
+            </button>
+          )
+        })}
+      </div>
+      <label className="etiqueta mt-3" htmlFor="nota-dia">Nota (opcional)</label>
+      <textarea
+        id="nota-dia"
+        className="campo py-2"
+        rows={2}
+        placeholder="Cómo te has sentido, qué te ha sentado mal…"
+        value={nota}
+        onChange={(e) => {
+          setNota(e.target.value)
+          actualizarDia(fecha, { nota: e.target.value || undefined })
+        }}
+      />
+    </section>
+  )
+}
+
+function Consejo({ fecha }: { fecha: string }) {
+  const [salto, setSalto] = useState(0)
+  useEffect(() => {
+    const id = setInterval(() => setSalto((s) => s + 1), 12_000)
+    return () => clearInterval(id)
+  }, [])
+  const i = (((numeroDia(fecha) + salto) % CONSEJOS.length) + CONSEJOS.length) % CONSEJOS.length
+  return (
+    <button className="tarjeta block w-full text-left" onClick={() => setSalto((s) => s + 1)} aria-label="Consejo antihinchazón. Toca para ver otro.">
+      <span className="text-[11px] font-semibold uppercase tracking-wide text-sky-700 dark:text-sky-400">
+        Consejo antihinchazón · {i + 1}/{CONSEJOS.length}
+      </span>
+      <span className="mt-1 block text-sm leading-snug">{CONSEJOS[i]}</span>
+    </button>
+  )
+}
