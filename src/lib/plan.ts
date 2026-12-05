@@ -1,8 +1,9 @@
 import { CAMBIOS_SEMANA, FUERA_DEL_PLAN, MENU_PLAN, PLAN } from '../data/plan'
 import { PLATOS } from '../data/platos'
-import { COMIDAS, type Comida, type Plato } from '../types'
+import { COMIDAS, type Comida, type Objetivos, type Perfil, type Plato } from '../types'
+import { EXTRA_ENTRENO_KCAL, objetivosDelDia, sumar } from './calculo'
 import { aFecha, numeroDia } from './fechas'
-import { macrosItems, platoPuedeHinchar, type Catalogo, type PlatoEscalado } from './recomendaciones'
+import { macrosItems, opcionesDelDia, platoPuedeHinchar, type Catalogo, type PlatoEscalado } from './recomendaciones'
 
 export type DiaPlan =
   | { tipo: 'menu'; semana: number; cambios: string; ayuno: 12 | 14; platos: Record<Comida, Plato> }
@@ -47,4 +48,49 @@ export function platosCompatibles(cat: Catalogo, platos: Plato[] = PLATOS): Plat
 export const HORARIO_AYUNO: Record<12 | 14, string> = {
   12: 'Ayuno de 12 h: primera comida 8:00 · comida 14:00 · merienda 17:30 · cena 20:00',
   14: 'Ayuno de 14 h: primera comida 10:00 · comida 14:00 · merienda 17:00 · cena 19:30–20:00',
+}
+
+/**
+ * Opciones de una comida en una fecha. Con menú del plan, la 1.ª es el plato del plan (cantidades fijas)
+ * y las otras dos, alternativas compatibles; sin menú, las 3 del recomendador.
+ */
+export function opcionesDeComida(
+  comida: Comida,
+  fecha: string,
+  cat: Catalogo,
+  o: { menu: Extract<DiaPlan, { tipo: 'menu' }> | null; evitar: boolean; platos: Plato[]; compatibles: Plato[] },
+): Plato[] {
+  return o.menu
+    ? [o.menu.platos[comida], ...opcionesDelDia(comida, fecha, cat, true, o.compatibles).slice(0, 2)]
+    : opcionesDelDia(comida, fecha, cat, o.evitar, o.platos)
+}
+
+/** Qué objetivos mandan en los días de menú del plan: los del propio menú o los calculados con tu perfil */
+export type ModoObjetivos = 'plan' | 'calculado'
+
+/**
+ * Objetivos de una fecha. En los días de menú del plan (y con el modo «plan») son lo que suma el menú
+ * de ese día, para que seguirlo al pie de la letra sea cumplir al 100 %. El resto de días, los calculados.
+ */
+export function objetivosDeFecha(
+  perfil: Perfil,
+  fecha: string,
+  entreno: boolean | undefined,
+  cat: Catalogo,
+  planActivo: boolean,
+  modo: ModoObjetivos,
+): Objetivos {
+  const base = objetivosDelDia(perfil, entreno)
+  const plan = planActivo && modo === 'plan' ? diaDePlan(fecha) : null
+  if (plan?.tipo !== 'menu') return base
+  const t = sumar(COMIDAS.map((c) => macrosItems(plan.platos[c].items, cat)))
+  const extra = entreno ? EXTRA_ENTRENO_KCAL : 0
+  return {
+    kcal: Math.round(t.kcal) + extra,
+    prot: Math.round(t.prot),
+    hc: Math.round(t.hc) + Math.round(extra / 4),
+    grasa: Math.round(t.grasa),
+    fibra: Math.min(base.fibra, Math.round(t.fibra)),
+    agua: base.agua,
+  }
 }

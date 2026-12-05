@@ -85,3 +85,11 @@ En Ajustes → «Mis gustos»:
 - `Index.html` → en un archivo HTML nuevo llamado `Index` (toda la app en un solo archivo).
 
 Después: Implementar → Nueva implementación → Aplicación web (ejecutar como «Yo», acceso «Solo yo»). En esta versión los datos se copian solos a un archivo `proteina-barriga-plana-datos.json` de tu Drive, así que son los mismos en el móvil y en el ordenador. No funciona sin conexión.
+
+## Mejoras de diciembre
+
+- **Compra**: pestaña nueva con la lista de la compra de la semana (sale del plan o de las recomendaciones), por secciones, con casillas y botón para enviarla.
+- **Aviso de copia**: si pasan 7 días sin guardar copia, «Hoy» lo recuerda; la copia se guarda con el menú de compartir del móvil.
+- **Tu semana**: resumen en «Progreso» con medias, cambio de peso y cintura y qué ajustar.
+- **Objetivos del plan**: en los días de menú del plan, los objetivos son los del propio menú (se cambia en Ajustes).
+- **Lo mismo que ayer**: copia de un toque la comida del día anterior.

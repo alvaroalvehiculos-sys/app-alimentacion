@@ -3,6 +3,7 @@ import { Avisos, EstadoDrive } from './components/ui'
 import { useAhora, usePerfil, useTema } from './hooks'
 import Ajustes from './pages/Ajustes'
 import Anadir from './pages/Anadir'
+import Compra from './pages/Compra'
 import Hoy from './pages/Hoy'
 import Inicio from './pages/Inicio'
 import type { Comida } from './types'
@@ -10,15 +11,16 @@ import type { Comida } from './types'
 // Las gráficas (Recharts) se cargan solo al abrir Progreso
 const Progreso = lazy(() => import('./pages/Progreso'))
 
-type Pestana = 'hoy' | 'anadir' | 'progreso' | 'ajustes'
+type Pestana = 'hoy' | 'anadir' | 'compra' | 'progreso' | 'ajustes'
 
 const ICONOS: Record<Pestana, string> = {
   hoy: 'M12 3a9 9 0 1 0 9 9M12 7v5l3 2',
   anadir: 'M12 5v14M5 12h14',
+  compra: 'M3 4h2.5l2.3 11h9.9l2.3-8H6.6M9.5 19.5h.01M16.5 19.5h.01',
   progreso: 'M4 19V5M4 19h16M8 15l4-5 3 3 4-6',
   ajustes: 'M4 7h10M18 7h2M4 17h2M10 17h10M16 4.5v5M8 14.5v5',
 }
-const NOMBRES: Record<Pestana, string> = { hoy: 'Hoy', anadir: 'Añadir', progreso: 'Progreso', ajustes: 'Ajustes' }
+const NOMBRES: Record<Pestana, string> = { hoy: 'Hoy', anadir: 'Añadir', compra: 'Compra', progreso: 'Progreso', ajustes: 'Ajustes' }
 
 function comidaPorHora(h: number): Comida {
   if (h < 11) return 'desayuno'
@@ -57,11 +59,13 @@ export default function App() {
             setComida(c)
             ir('anadir')
           }}
+          onCompra={() => ir('compra')}
         />
       )}
       {pestana === 'anadir' && (
         <Anadir fecha={fecha} hoy={hoy} comida={comida ?? comidaPorHora(hora)} onComida={setComida} onVolver={() => ir('hoy')} />
       )}
+      {pestana === 'compra' && <Compra perfil={perfil} hoy={hoy} />}
       {pestana === 'progreso' && (
         <Suspense fallback={<p className="tenue p-6 text-center">Cargando…</p>}>
         <Progreso

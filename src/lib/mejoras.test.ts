@@ -1,0 +1,93 @@
+import { describe, expect, it } from 'vitest'
+import { ALIMENTOS_POR_ID as cat } from '../data/alimentos'
+import type { Macros, Perfil } from '../types'
+import { objetivosDelDia } from './calculo'
+import { cantidadCompra, diasDeCompra, listaCompra, textoCompra } from './compra'
+import { diaDePlan, objetivosDeFecha } from './plan'
+import { resumenSemana } from './resumen'
+import { ultimosDias } from './fechas'
+
+const perfil: Perfil = { peso: 82, altura: 180, edad: 35, sexo: 'hombre', actividad: 'moderado', diasEntreno: 3, protPorKg: 2 }
+const m = (kcal: number, prot: number): Macros => ({ kcal, prot, hc: 0, grasa: 0, fibra: 0 })
+
+describe('lista de la compra', () => {
+  it('días: lo que queda de semana y la semana siguiente de lunes a domingo', () => {
+    expect(diasDeCompra('2026-12-05', 'esta')).toEqual(['2026-12-05', '2026-12-06'])
+    expect(diasDeCompra('2026-12-06', 'esta')).toEqual(['2026-12-06'])
+    const sig = diasDeCompra('2026-12-05', 'siguiente')
+    expect(sig).toHaveLength(7)
+    expect([sig[0], sig[6]]).toEqual(['2026-12-07', '2026-12-13'])
+    expect(diasDeCompra('2026-12-07', 'esta')).toHaveLength(7)
+  })
+  it('suma ingredientes repetidos, agrupa por sección y cuenta unidades', () => {
+    const grupos = listaCompra([
+      [{ alimento: 'huevo', gramos: 180 }, { alimento: 'patata', gramos: 200 }],
+      [{ alimento: 'huevo', gramos: 120 }, { alimento: 'pollo-crudo', gramos: 200 }, { alimento: 'no-existe', gramos: 50 }],
+    ], cat)
+    const lineas = grupos.flatMap(([, ls]) => ls)
+    const huevo = lineas.find((l) => l.alimento.id === 'huevo')!
+    expect(huevo).toMatchObject({ gramos: 300, veces: 2 })
+    expect(cantidadCompra(huevo)).toBe('5 ud.')
+    expect(cantidadCompra(lineas.find((l) => l.alimento.id === 'patata')!)).toBe('200 g')
+    expect(lineas).toHaveLength(3)
+    expect(grupos[0][0]).toBe('Carnes y huevos')
+    expect(textoCompra(grupos, new Set(['huevo']))).not.toContain('Huevo')
+  })
+  it('lo cocinado indica su equivalente en crudo y los kilos se leen bien', () => {
+    const [[, [arroz]]] = listaCompra([[{ alimento: 'arroz-blanco', gramos: 1210 }]], cat)
+    expect(cantidadCompra(arroz)).toBe('1,25 kg ya cocinado (≈ 450 g en crudo)')
+  })
+  it('la semana del plan sale completa: 6 días de menú', () => {
+    const platos = diasDeCompra('2026-12-05', 'siguiente').flatMap((f) => {
+      const p = diaDePlan(f)
+      return p?.tipo === 'menu' ? Object.values(p.platos).map((x) => x.items) : []
+    })
+    expect(platos).toHaveLength(24)
+    const lineas = listaCompra(platos, cat).flatMap(([, ls]) => ls)
+    expect(lineas.find((l) => l.alimento.id === 'pollo-crudo')!.gramos).toBe(600)
+    expect(lineas.some((l) => l.alimento.id === 'coliflor')).toBe(false)
+  })
+})
+
+describe('objetivos en días del plan', () => {
+  it('en día de menú mandan los totales del plan; fuera, los calculados', () => {
+    const base = objetivosDelDia(perfil)
+    const plan = objetivosDeFecha(perfil, '2026-12-07', false, cat, true, 'plan')
+    expect(plan.kcal).toBeLessThan(base.kcal)
+    expect(plan.kcal).toBeGreaterThan(1600)
+    expect(plan.prot).toBeGreaterThan(140)
+    expect(plan.agua).toBe(base.agua)
+    expect(objetivosDeFecha(perfil, '2026-12-07', true, cat, true, 'plan').kcal).toBe(plan.kcal + 150)
+    for (const [f, activo, modo] of [['2026-12-07', true, 'calculado'], ['2026-12-07', false, 'plan'], ['2026-12-13', true, 'plan'], ['2026-11-01', true, 'plan']] as const)
+      expect(objetivosDeFecha(perfil, f, false, cat, activo, modo)).toEqual(base)
+  })
+})
+
+describe('resumen semanal', () => {
+  const fechas = ultimosDias('2026-12-13', 7)
+  const objetivo = () => ({ ...m(2000, 160), agua: 2800 })
+  it('sin datos lo dice y no inventa medias', () => {
+    const r = resumenSemana({ fechas, totales: new Map(), objetivo, dias: new Map(), pesos: [] })
+    expect(r).toMatchObject({ diasApuntados: 0, protMedia: 0, cambioPeso: undefined })
+    expect(r.frases).toHaveLength(1)
+  })
+  it('medias, días cumplidos, peso, cintura e hinchazón', () => {
+    const totales = new Map(fechas.slice(0, 5).map((f, i) => [f, m(2000, i < 4 ? 160 : 100)]))
+    const dias = new Map(fechas.slice(0, 2).map((f) => [f, { fecha: f, hinchazon: 4 }]))
+    const pesos = [{ fecha: '2026-12-05', peso: 82, cintura: 92 }, { fecha: '2026-12-12', peso: 81.4, cintura: 91 }]
+    const r = resumenSemana({ fechas, totales, objetivo, dias, pesos })
+    expect(r).toMatchObject({ diasApuntados: 5, protMedia: 148, kcalMedia: 2000, diasProt: 4, diasHinchados: 2 })
+    expect(r.cambioPeso).toBeCloseTo(-0.6)
+    expect(r.cambioCintura).toBeCloseTo(-1)
+    expect(r.frases.join(' ')).toMatch(/Proteína cumplida 4 de 5/)
+    expect(r.frases.join(' ')).toMatch(/−0,6 kg/)
+    expect(r.frases.join(' ')).toMatch(/Cintura: −1 cm/)
+    expect(r.frases.join(' ')).toMatch(/2 días con hinchazón alta/)
+  })
+  it('avisa si la proteína se queda corta o sobran calorías', () => {
+    const totales = new Map(fechas.map((f) => [f, m(2400, 110)]))
+    const t = resumenSemana({ fechas, totales, objetivo, dias: new Map(), pesos: [] }).frases.join(' ')
+    expect(t).toMatch(/Proteína corta: 110 g/)
+    expect(t).toMatch(/Te pasas unas 400 kcal/)
+  })
+})

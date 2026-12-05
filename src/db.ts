@@ -64,6 +64,12 @@ export async function apuntarVarios(
   await db.registros.bulkAdd(filas)
 }
 
+/** Copia unos apuntes (p. ej. los de ayer) a otra fecha, con las mismas cantidades */
+export async function copiarRegistros(regs: Registro[], fecha: string): Promise<void> {
+  const ts = Date.now()
+  await db.registros.bulkAdd(regs.map(({ id: _id, ...r }, n) => ({ ...r, fecha, ts: ts + n })))
+}
+
 export async function actualizarDia(fecha: string, cambios: Partial<Dia>): Promise<void> {
   await db.transaction('rw', db.dias, async () => {
     const actual = (await db.dias.get(fecha)) ?? { fecha }

@@ -4,6 +4,8 @@ import { ALIMENTOS } from './data/alimentos'
 import { db, leerPerfil } from './db'
 import { hoyISO } from './lib/fechas'
 import { GUSTOS_POR_DEFECTO, type Gustos } from './lib/recomendaciones'
+import type { ModoObjetivos } from './lib/plan'
+import { diasSinCopia, ultimaCopia } from './copia'
 import type { Alimento, Perfil } from './types'
 
 /** undefined = cargando · null = sin configurar */
@@ -96,4 +98,26 @@ export function useGustos(): Gustos {
 
 export function guardarGustos(gustos: Gustos): Promise<string> {
   return db.ajustes.put({ clave: 'gustos', valor: gustos })
+}
+
+/** En los días de menú del plan, ¿mandan los objetivos del plan (por defecto) o los calculados? */
+export function useModoObjetivos(): ModoObjetivos {
+  const fila = useLiveQuery(() => db.ajustes.get('objetivosPlan'), [])
+  return (fila?.valor as ModoObjetivos | undefined) ?? 'plan'
+}
+
+export function guardarModoObjetivos(modo: ModoObjetivos): Promise<string> {
+  return db.ajustes.put({ clave: 'objetivosPlan', valor: modo })
+}
+
+/** Copia de seguridad: cuándo fue la última y cuántos días lleva sin hacerse si ya toca avisar */
+export function useCopia(): { ultima: number | null; diasSin: number | null } {
+  const primero = useLiveQuery(async () => (await db.registros.orderBy('ts').first())?.ts ?? null, [])
+  const [, repintar] = useState(0)
+  useEffect(() => {
+    const oir = () => repintar((n) => n + 1)
+    window.addEventListener('copia', oir)
+    return () => window.removeEventListener('copia', oir)
+  }, [])
+  return { ultima: ultimaCopia(), diasSin: diasSinCopia(primero ?? null) }
 }

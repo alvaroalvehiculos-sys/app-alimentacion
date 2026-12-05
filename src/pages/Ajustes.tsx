@@ -1,11 +1,14 @@
 import { useRef, useState } from 'react'
 import FormularioPerfil, { perfilValido } from '../components/FormularioPerfil'
 import { avisar, Segmentos } from '../components/ui'
-import { borrarTodo, exportarDatos, guardarPerfil, importarDatos } from '../db'
+import { guardarCopia } from '../copia'
+import { borrarTodo, guardarPerfil, importarDatos } from '../db'
 import { PLAN } from '../data/plan'
-import { guardarGustos, guardarPlanActivo, useCatalogo, useGustos, usePlanActivo, useTema, type Tema } from '../hooks'
+import {
+  guardarGustos, guardarModoObjetivos, guardarPlanActivo, useCatalogo, useCopia, useGustos, useModoObjetivos, usePlanActivo, useTema, type Tema,
+} from '../hooks'
+import type { ModoObjetivos } from '../lib/plan'
 import { fechaCorta } from '../lib/fechas'
-import { hoyISO } from '../lib/fechas'
 import type { Perfil } from '../types'
 
 export default function Ajustes({ perfil }: { perfil: Perfil }) {
@@ -15,6 +18,9 @@ export default function Ajustes({ perfil }: { perfil: Perfil }) {
   const planActivo = usePlanActivo()
   const gustos = useGustos()
   const { mapa } = useCatalogo()
+  const modo = useModoObjetivos()
+  const { ultima } = useCopia()
+  const diasCopia = ultima == null ? null : Math.floor((Date.now() - ultima) / 86_400_000)
 
   const cambiar = (p: Partial<Perfil>) => {
     setBorrador(p)
@@ -22,14 +28,7 @@ export default function Ajustes({ perfil }: { perfil: Perfil }) {
   }
 
   const exportar = async () => {
-    const blob = new Blob([await exportarDatos()], { type: 'application/json' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `proteina-barriga-plana-${hoyISO()}.json`
-    a.click()
-    URL.revokeObjectURL(url)
-    avisar('Copia exportada')
+    if (await guardarCopia()) avisar('Copia guardada')
   }
 
   const importar = async (f: File | undefined) => {
@@ -69,6 +68,21 @@ export default function Ajustes({ perfil }: { perfil: Perfil }) {
             </span>
           </span>
         </label>
+        {planActivo && (
+          <div className="mt-3">
+            <p className="text-sm font-semibold">Objetivos en los días del plan</p>
+            <p className="tenue mb-2 text-xs">
+              El menú del plan suma menos calorías que las que salen de tu perfil. «Los del plan»: cumplir el menú es llegar al 100 %.
+              «Los de mi perfil»: se mantienen tus objetivos calculados y verás que el menú se queda corto.
+            </p>
+            <Segmentos<ModoObjetivos>
+              etiqueta="Objetivos en los días del plan"
+              valor={modo}
+              onCambio={guardarModoObjetivos}
+              opciones={[{ valor: 'plan', texto: 'Los del plan' }, { valor: 'calculado', texto: 'Los de mi perfil' }]}
+            />
+          </div>
+        )}
       </section>
 
       <section className="tarjeta space-y-3">
@@ -120,12 +134,16 @@ export default function Ajustes({ perfil }: { perfil: Perfil }) {
         <div>
           <h2 className="font-bold">Copia de seguridad</h2>
           <p className="tenue text-xs">
-            Tus datos viven solo en este navegador. Exporta una copia de vez en cuando (y siempre antes de cambiar de móvil).
+            Tus datos viven solo en este móvil. Guarda una copia de vez en cuando (y siempre antes de cambiar de móvil o de borrar el
+            icono): la app te lo recordará cada semana.
+          </p>
+          <p className="mt-1 text-xs font-semibold">
+            {diasCopia == null ? 'Aún no has guardado ninguna copia.' : diasCopia === 0 ? 'Última copia: hoy.' : `Última copia: hace ${diasCopia} ${diasCopia === 1 ? 'día' : 'días'}.`}
           </p>
         </div>
         <div className="grid grid-cols-2 gap-2">
-          <button className="btn-suave" onClick={exportar}>Exportar JSON</button>
-          <button className="btn-suave" onClick={() => archivo.current?.click()}>Importar JSON</button>
+          <button className="btn-suave" onClick={exportar}>Guardar copia</button>
+          <button className="btn-suave" onClick={() => archivo.current?.click()}>Recuperar copia</button>
           <input
             ref={archivo} type="file" accept="application/json,.json" className="hidden"
             onChange={(e) => {

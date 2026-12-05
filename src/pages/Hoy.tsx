@@ -3,16 +3,17 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import HojaAlimento from '../components/HojaAlimento'
 import { Anillo, avisar, Barra, fmt, Hoja, MacrosLinea } from '../components/ui'
 import { CONSEJOS } from '../data/consejos'
-import { actualizarDia, apuntarVarios, db } from '../db'
+import { guardarCopia, posponerAviso } from '../copia'
+import { actualizarDia, apuntarVarios, copiarRegistros, db } from '../db'
 import { PLAN } from '../data/plan'
 import { PLATOS } from '../data/platos'
-import { useCatalogo, useGustos, usePlanActivo } from '../hooks'
-import { estadoNutriente, macrosDe, objetivosDelDia, textoAyuda, totalRegistros } from '../lib/calculo'
+import { useCatalogo, useCopia, useGustos, useModoObjetivos, usePlanActivo } from '../hooks'
+import { estadoNutriente, macrosDe, textoAyuda, totalRegistros } from '../lib/calculo'
 import { fechaLarga, numeroDia, sumarDias } from '../lib/fechas'
 import {
-  escalarPlato, filtrarPlatos, hinchazonReciente, metaCena, metaComida, opcionesDelDia, type MetaCena, type PlatoEscalado,
+  escalarPlato, filtrarPlatos, hinchazonReciente, metaCena, metaComida, type MetaCena, type PlatoEscalado,
 } from '../lib/recomendaciones'
-import { diaDePlan, HORARIO_AYUNO, platoFijo, platosCompatibles } from '../lib/plan'
+import { diaDePlan, HORARIO_AYUNO, objetivosDeFecha, opcionesDeComida, platoFijo, platosCompatibles } from '../lib/plan'
 import { COMIDAS, NOMBRE_COMIDA, type Alimento, type Comida, type Dia, type Perfil, type Registro } from '../types'
 
 interface Tarjeta {
@@ -31,21 +32,28 @@ export default function Hoy(props: {
   hora: number
   onFecha: (f: string) => void
   onAnadir: (c: Comida) => void
+  onCompra: () => void
 }) {
   const { perfil, fecha, hoy, onFecha } = props
   const { mapa } = useCatalogo()
   const registros = useLiveQuery(() => db.registros.where('fecha').equals(fecha).sortBy('ts'), [fecha]) ?? []
   const dia = useLiveQuery(() => db.dias.get(fecha), [fecha])
+  const deAyer = useLiveQuery(() => db.registros.where('fecha').equals(sumarDias(fecha, -1)).sortBy('ts'), [fecha]) ?? []
   const diasRecientes =
     useLiveQuery(() => db.dias.where('fecha').between(sumarDias(fecha, -2), fecha, true, true).toArray(), [fecha]) ?? []
 
   const esHoy = fecha === hoy
   const hora = esHoy ? props.hora : 23
-  const obj = useMemo(() => objetivosDelDia(perfil, dia?.entreno), [perfil, dia?.entreno])
   const total = useMemo(() => totalRegistros(registros), [registros])
   const agua = dia?.aguaMl ?? 0
   const evitar = hinchazonReciente(diasRecientes, fecha)
   const planActivo = usePlanActivo()
+  const modo = useModoObjetivos()
+  const obj = useMemo(
+    () => objetivosDeFecha(perfil, fecha, dia?.entreno, mapa, planActivo, modo),
+    [perfil, fecha, dia?.entreno, mapa, planActivo, modo],
+  )
+  const delPlan = planActivo && modo === 'plan' && diaDePlan(fecha)?.tipo === 'menu'
   const plan = planActivo ? diaDePlan(fecha) : null
   const menu = plan?.tipo === 'menu' ? plan : null
   const gustos = useGustos()
@@ -91,6 +99,7 @@ export default function Hoy(props: {
             <Anillo etiqueta="Calorías" valor={total.kcal} objetivo={obj.kcal} estado={estadoNutriente('kcal', total.kcal, obj.kcal)} tam={104} grosor={10}>
               <span className="text-xl font-extrabold tabular-nums leading-none">{fmt(total.kcal)}</span>
               <span className="tenue text-[11px]">de {fmt(obj.kcal)} kcal</span>
+              {delPlan && <span className="text-[10px] font-semibold text-sky-700 dark:text-sky-400">según el plan</span>}
             </Anillo>
             <button
               aria-pressed={!!dia?.entreno}
@@ -119,6 +128,8 @@ export default function Hoy(props: {
         </p>
       </section>
 
+      {esHoy && <AvisoCopia />}
+
       {evitar && (
         <p className="rounded-2xl bg-amber-100 p-3 text-sm text-amber-900 dark:bg-amber-950/70 dark:text-amber-100" role="status">
           <b>Modo antihinchazón activo.</b> Has marcado hinchazón alta estos días, así que las recomendaciones evitan de momento los
@@ -129,13 +140,15 @@ export default function Hoy(props: {
       {plan?.tipo === 'pendiente' && (
         <p className="rounded-2xl bg-sky-100 p-3 text-sm text-sky-900 dark:bg-sky-950/70 dark:text-sky-100" role="status">
           <b>{PLAN.nombre}:</b> empieza {plan.faltan === 1 ? 'mañana' : `en ${plan.faltan} días`} (lunes 7). Hasta entonces, recomendaciones normales.
-          Buen momento para hacer la compra y cocinar por adelantado.
+          Buen momento para hacer la compra y cocinar por adelantado.{' '}
+          <button className="font-bold underline" onClick={props.onCompra}>Ver la lista de la compra</button>
         </p>
       )}
       {menu && (
         <div className="rounded-2xl bg-sky-100 p-3 text-sm text-sky-900 dark:bg-sky-950/70 dark:text-sky-100" role="status">
           <p><b>{PLAN.nombre} · semana {menu.semana} de 4.</b> {menu.cambios}. Sin pan y bajo en FODMAP.</p>
           <p className="mt-1 text-xs">{HORARIO_AYUNO[menu.ayuno]}. En ayunas: agua, café solo, té e infusiones.</p>
+          <button className="mt-1 text-xs font-bold underline" onClick={props.onCompra}>Lista de la compra de la semana</button>
           {dia?.entreno && <p className="mt-1 text-xs">Entreno fuerte: añade 50 g más de arroz o 150 g más de patata en la comida.</p>}
         </div>
       )}
@@ -151,8 +164,7 @@ export default function Hoy(props: {
 
       {COMIDAS.map((c) => {
         // Con menú del plan: 1.ª opción = plato del plan (cantidades fijas); las otras, alternativas compatibles
-        const motor = menu ? opcionesDelDia(c, fecha, mapa, true, compatibles).slice(0, 2) : opcionesDelDia(c, fecha, mapa, evitar, platos)
-        const opciones = menu ? [menu.platos[c], ...motor] : motor
+        const opciones = opcionesDeComida(c, fecha, mapa, { menu, evitar, platos, compatibles })
         const indice = opciones.length ? (dia?.opcion?.[c] ?? 0) % opciones.length : 0
         const meta = c === 'cena' ? cena : metaComida(c, obj)
         const tarjetas: Tarjeta[] = opciones.map((plato, i) => {
@@ -170,6 +182,7 @@ export default function Hoy(props: {
             fecha={fecha}
             dia={dia}
             registros={porComida(c)}
+            deAyer={deAyer.filter((r) => r.comida === c)}
             mapa={mapa}
             tarjetas={tarjetas}
             indice={indice}
@@ -205,6 +218,7 @@ function BloqueComida(props: {
   fecha: string
   dia: Dia | undefined
   registros: Registro[]
+  deAyer: Registro[]
   mapa: Map<string, Alimento>
   tarjetas: Tarjeta[]
   indice: number
@@ -356,6 +370,17 @@ function BloqueComida(props: {
 
       <div className="mt-3 flex flex-wrap gap-2">
         <button className="btn-suave flex-1" onClick={props.onAnadir}>+ Añadir</button>
+        {!hayApuntes && props.deAyer.length > 0 && (
+          <button
+            className="btn-suave"
+            onClick={async () => {
+              await copiarRegistros(props.deAyer, fecha)
+              avisar(`Copiado lo de ayer (${fmt(totalRegistros(props.deAyer).prot)} g de proteína)`)
+            }}
+          >
+            ↺ Lo mismo que ayer
+          </button>
+        )}
         {hayApuntes && recomendado && (
           <button className="btn-suave" onClick={() => setVerSugerencia((v) => !v)}>{verSugerencia ? 'Ocultar sugerencia' : 'Sugerencia'}</button>
         )}
@@ -384,6 +409,22 @@ function BloqueComida(props: {
       )}
       {guardando && <GuardarHabitual comida={comida} registros={registros} onCerrar={() => setGuardando(false)} />}
     </section>
+  )
+}
+
+function AvisoCopia() {
+  const { diasSin } = useCopia()
+  if (diasSin == null) return null
+  return (
+    <div className="rounded-2xl bg-stone-200/80 p-3 text-sm dark:bg-neutral-800" role="status">
+      <p>
+        <b>Llevas {diasSin} días sin guardar copia.</b> Tus datos solo están en este móvil: guarda una copia en Archivos o iCloud por si acaso.
+      </p>
+      <div className="mt-2 flex gap-2">
+        <button className="btn-primario flex-1" onClick={async () => (await guardarCopia()) && avisar('Copia guardada')}>Guardar copia</button>
+        <button className="btn-suave" onClick={() => posponerAviso()}>Ahora no</button>
+      </div>
+    </div>
   )
 }
 
