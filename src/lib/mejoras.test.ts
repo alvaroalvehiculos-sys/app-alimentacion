@@ -170,3 +170,32 @@ describe('crudo o hecho', () => {
     ])
   })
 })
+
+import { platoCasero } from './casero'
+
+describe('plato casero', () => {
+  const empanada = [
+    { alimento: 'masa-empanada', gramos: 500 }, { alimento: 'atun-natural', gramos: 240 },
+    { alimento: 'tomate-frito', gramos: 200 }, { alimento: 'huevo', gramos: 120 }, { alimento: 'pimiento-rojo', gramos: 100 },
+  ]
+  it('una empanada en 8 porciones: cada porción es la octava parte del total', () => {
+    const a = platoCasero('Empanada de atún casera', empanada, 8, cat)!
+    expect(a.racion).toEqual({ nombre: '1 porción (de 8)', gramos: 145 })
+    expect(a).toMatchObject({ categoria: 'Propios', propio: true, puedeHinchar: true })
+    const porcion = (a.kcal * a.racion.gramos) / 100
+    expect(porcion).toBeGreaterThan(280)
+    expect(porcion).toBeLessThan(310)
+    expect((a.prot * a.racion.gramos) / 100).toBeGreaterThan(13)
+  })
+  it('con el peso ya hecho las porciones pesan menos pero aportan lo mismo', () => {
+    const crudo = platoCasero('E', empanada, 8, cat)!
+    const hecho = platoCasero('E', empanada, 8, cat, 1000)!
+    expect(hecho.racion.gramos).toBe(125)
+    expect((hecho.kcal * 125) / 100).toBeCloseTo((crudo.kcal * 145) / 100, -1)
+  })
+  it('sin nombre, ingredientes o porciones no se crea', () => {
+    expect(platoCasero('', empanada, 8, cat)).toBeNull()
+    expect(platoCasero('E', [], 8, cat)).toBeNull()
+    expect(platoCasero('E', empanada, 0, cat)).toBeNull()
+  })
+})

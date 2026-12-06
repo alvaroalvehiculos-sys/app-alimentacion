@@ -5,9 +5,10 @@ import { avisar, CampoNumero, Etiquetas, fmt, Hoja, MacrosLinea } from '../compo
 import { esAltaProteina } from '../data/alimentos'
 import { apuntar, apuntarVarios, db } from '../db'
 import { guardarGustos, useCatalogo, useGustos } from '../hooks'
+import { platoCasero } from '../lib/casero'
 import { fechaCorta } from '../lib/fechas'
 import { macrosItems } from '../lib/recomendaciones'
-import { COMIDAS, NOMBRE_COMIDA, type Alimento, type Comida } from '../types'
+import { COMIDAS, NOMBRE_COMIDA, type Alimento, type Comida, type ItemPlato } from '../types'
 
 export const normalizar = (t: string) => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
 
@@ -23,6 +24,7 @@ export default function Anadir(props: {
   const [busqueda, setBusqueda] = useState('')
   const [elegido, setElegido] = useState<Alimento | null>(null)
   const [creando, setCreando] = useState(false)
+  const [cocinando, setCocinando] = useState(false)
   const gustos = useGustos()
   const alternarGusto = (id: string) =>
     guardarGustos({ ...gustos, noMeGusta: gustos.noMeGusta.includes(id) ? gustos.noMeGusta.filter((x) => x !== id) : [...gustos.noMeGusta, id] })
@@ -107,6 +109,14 @@ export default function Anadir(props: {
           </button>
         ))}
       </div>
+
+      <button className="tarjeta flex w-full items-center gap-3 text-left" onClick={() => setCocinando(true)}>
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-xl dark:bg-emerald-950" aria-hidden>🍳</span>
+        <span>
+          <span className="block text-sm font-bold">He cocinado algo (empanada, guiso, bizcocho…)</span>
+          <span className="tenue block text-xs">Dime qué le has echado y en cuántas porciones lo cortas; yo calculo cada porción.</span>
+        </span>
+      </button>
 
       <div className="relative">
         <input
@@ -206,6 +216,17 @@ export default function Anadir(props: {
           textoBorrar="Eliminar"
         />
       )}
+      {cocinando && (
+        <PlatoCasero
+          lista={lista}
+          mapa={mapa}
+          onCerrar={() => setCocinando(false)}
+          onCreado={(a) => {
+            setCocinando(false)
+            setElegido(a)
+          }}
+        />
+      )}
       {creando && (
         <CrearAlimento
           nombreInicial={busqueda.trim()}
@@ -284,6 +305,111 @@ function CrearAlimento(props: { nombreInicial: string; onCerrar: () => void; onC
       >
         Crear alimento
       </button>
+    </Hoja>
+  )
+}
+
+/** Plato hecho en casa: ingredientes + porciones → alimento propio con los valores de cada porción */
+function PlatoCasero(props: { lista: Alimento[]; mapa: Map<string, Alimento>; onCerrar: () => void; onCreado: (a: Alimento) => void }) {
+  const [nombre, setNombre] = useState('')
+  const [items, setItems] = useState<ItemPlato[]>([])
+  const [porciones, setPorciones] = useState<number | undefined>(4)
+  const [pesoHecho, setPesoHecho] = useState<number | undefined>()
+  const [busqueda, setBusqueda] = useState('')
+  const q = normalizar(busqueda.trim())
+  const encontrados = useMemo(() => {
+    if (!q) return []
+    const palabras = q.split(/\s+/)
+    return props.lista
+      .filter((a) => palabras.every((p) => normalizar(a.nombre).includes(p)))
+      .sort((a, b) => Number(normalizar(b.nombre).startsWith(q)) - Number(normalizar(a.nombre).startsWith(q)))
+      .slice(0, 6)
+  }, [q, props.lista])
+  const plato = platoCasero(nombre || 'Plato', items, porciones ?? 0, props.mapa, pesoHecho)
+  const total = macrosItems(items, props.mapa)
+  const n = porciones ?? 0
+
+  return (
+    <Hoja titulo="He cocinado algo" onCerrar={props.onCerrar}>
+      <label className="etiqueta" htmlFor="casero-nombre">¿Qué has hecho?</label>
+      <input id="casero-nombre" className="campo" value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder="Ej.: Empanada de atún casera" />
+
+      <p className="mt-4 text-sm font-semibold">1. Qué le has echado</p>
+      <p className="tenue text-xs">Busca cada ingrediente, tócalo y pon los gramos de todo el plato (los del paquete valen).</p>
+      <input
+        className="campo mt-2" type="search" placeholder="Buscar ingrediente… (masa, atún, huevo)" aria-label="Buscar ingrediente"
+        autoComplete="off" value={busqueda} onChange={(e) => setBusqueda(e.target.value)}
+      />
+      {encontrados.length > 0 && (
+        <ul className="mt-1 divide-y divide-stone-200 rounded-xl border border-stone-200 dark:divide-neutral-800 dark:border-neutral-800">
+          {encontrados.map((a) => (
+            <li key={a.id}>
+              <button
+                className="flex min-h-11 w-full items-center justify-between gap-2 px-3 text-left text-sm"
+                onClick={() => {
+                  if (!items.some((i) => i.alimento === a.id)) setItems([...items, { alimento: a.id, gramos: a.racion.gramos }])
+                  setBusqueda('')
+                }}
+              >
+                <span>{a.nombre}</span>
+                <span className="font-bold text-emerald-700 dark:text-emerald-400">+</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {q && encontrados.length === 0 && <p className="tenue mt-1 text-xs">No lo encuentro. Prueba con otra palabra o pon lo más parecido.</p>}
+
+      {items.length > 0 && (
+        <ul className="mt-3 space-y-2">
+          {items.map((it) => (
+            <li key={it.alimento} className="flex items-center gap-2">
+              <span className="min-w-0 flex-1 text-sm leading-snug">{props.mapa.get(it.alimento)?.nombre ?? it.alimento}</span>
+              <CampoNumero
+                className="campo !w-20 text-right" valor={it.gramos} max={20000}
+                onCambio={(g) => setItems(items.map((x) => (x.alimento === it.alimento ? { ...x, gramos: g ?? 0 } : x)))}
+              />
+              <span className="tenue text-sm">g</span>
+              <button className="tenue min-h-11 w-8 text-lg" onClick={() => setItems(items.filter((x) => x.alimento !== it.alimento))} aria-label="Quitar ingrediente">✕</button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <p className="mt-4 text-sm font-semibold">2. En cuántas porciones lo cortas</p>
+      <div className="mt-1 grid grid-cols-2 gap-2">
+        <div>
+          <label className="etiqueta" htmlFor="casero-porciones">Porciones</label>
+          <CampoNumero id="casero-porciones" valor={porciones} onCambio={setPorciones} min={1} max={100} placeholder="4" />
+        </div>
+        <div>
+          <label className="etiqueta" htmlFor="casero-peso">Peso ya hecho (g), opcional</label>
+          <CampoNumero id="casero-peso" valor={pesoHecho} onCambio={setPesoHecho} max={50000} placeholder="si lo pesas" />
+        </div>
+      </div>
+
+      {items.length > 0 && n > 0 && (
+        <div className="mt-4 rounded-xl bg-emerald-50 p-3 dark:bg-emerald-950/40">
+          <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-400">Cada porción</p>
+          <MacrosLinea m={{ kcal: total.kcal / n, prot: total.prot / n, hc: total.hc / n, grasa: total.grasa / n, fibra: total.fibra / n }} className="!text-sm" />
+          <p className="tenue mt-1 text-xs">El plato entero: {fmt(total.kcal)} kcal · {fmt(total.prot)} g de proteína</p>
+        </div>
+      )}
+
+      <button
+        className="btn-primario mt-4 !min-h-12 w-full"
+        disabled={!plato || !nombre.trim()}
+        onClick={async () => {
+          const a = platoCasero(nombre, items, n, props.mapa, pesoHecho)
+          if (!a) return
+          await db.propios.put(a)
+          avisar('Plato guardado en tus alimentos')
+          props.onCreado(a)
+        }}
+      >
+        Guardar y apuntar una porción
+      </button>
+      <p className="tenue mt-2 text-xs">Se queda guardado en tus alimentos: la próxima vez lo buscas por su nombre y apuntas las porciones que comas.</p>
     </Hoja>
   )
 }

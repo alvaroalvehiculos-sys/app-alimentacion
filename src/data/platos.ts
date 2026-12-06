@@ -76,6 +76,7 @@ export const PLATOS: Plato[] = [
   // Tu desayuno de siempre (yogur griego + scoop), completado con avena y fruta
   p('desayuno', 'd-griego-scoop-platano', 'Tu yogur griego con scoop de proteína, avena y plátano', ['yogur-griego-proteico', 200], ['whey', 30], ['avena', 40], ['platano', 120]),
   p('desayuno', 'd-griego-scoop-frutos', 'Tu yogur griego con scoop de proteína, avena, arándanos y nueces', ['yogur-griego-proteico', 200], ['whey', 30], ['avena', 30], ['arandanos', 100], ['nueces', 15]),
+  p('desayuno', 'd-griego-scoop-tortitas', 'Tu yogur griego con scoop de proteína y plátano + tortitas de arroz (sin avena)', ['yogur-griego-proteico', 200], ['whey', 30], ['platano', 120], ['tortitas-arroz', 27]),
 
   // ── Comidas ────────────────────────────────────────────────────────
   p('comida', 'c-pollo-basmati', 'Pollo a la plancha con arroz basmati y calabacín', ['pechuga-pollo', 160], ['arroz-basmati', 200], ['calabacin', 150], ['aceite-oliva', 10]),
