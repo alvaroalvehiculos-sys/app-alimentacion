@@ -73,6 +73,9 @@ export const PLATOS: Plato[] = [
   p('desayuno', 'd-bocadillo-lomo', 'Tostadas con lomo embuchado, tomate y naranja', ['pan-masa-madre', 80], ['lomo-embuchado', 60], ['tomate', 80], ['naranja', 180], ['aceite-oliva', 5]),
   p('desayuno', 'd-queso-batido', 'Queso fresco batido con kiwi, avena y nueces', ['queso-batido', 300], ['kiwi', 75], ['avena', 40], ['nueces', 20]),
   p('desayuno', 'd-requeson-pavo', 'Tostadas con requesón y pavo + naranja', ['pan-masa-madre', 80], ['requeson', 100], ['pavo-lonchas', 60], ['naranja', 180]),
+  // Tu desayuno de siempre (yogur griego + scoop), completado con avena y fruta
+  p('desayuno', 'd-griego-scoop-platano', 'Tu yogur griego con scoop de proteína, avena y plátano', ['yogur-griego-proteico', 200], ['whey', 30], ['avena', 40], ['platano', 120]),
+  p('desayuno', 'd-griego-scoop-frutos', 'Tu yogur griego con scoop de proteína, avena, arándanos y nueces', ['yogur-griego-proteico', 200], ['whey', 30], ['avena', 30], ['arandanos', 100], ['nueces', 15]),
 
   // ── Comidas ────────────────────────────────────────────────────────
   p('comida', 'c-pollo-basmati', 'Pollo a la plancha con arroz basmati y calabacín', ['pechuga-pollo', 160], ['arroz-basmati', 200], ['calabacin', 150], ['aceite-oliva', 10]),
