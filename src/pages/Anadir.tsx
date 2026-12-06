@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { lazy, Suspense, useMemo, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import HojaAlimento from '../components/HojaAlimento'
 import { avisar, CampoNumero, Etiquetas, fmt, Hoja, MacrosLinea } from '../components/ui'
@@ -9,6 +9,9 @@ import { platoCasero } from '../lib/casero'
 import { fechaCorta } from '../lib/fechas'
 import { macrosItems } from '../lib/recomendaciones'
 import { COMIDAS, NOMBRE_COMIDA, type Alimento, type Comida, type ItemPlato } from '../types'
+
+// El lector de códigos de barras pesa lo suyo: solo se carga al abrirlo
+const Escaner = lazy(() => import('../components/Escaner'))
 
 export const normalizar = (t: string) => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
 
@@ -25,6 +28,7 @@ export default function Anadir(props: {
   const [elegido, setElegido] = useState<Alimento | null>(null)
   const [creando, setCreando] = useState(false)
   const [cocinando, setCocinando] = useState(false)
+  const [escaneando, setEscaneando] = useState(false)
   const gustos = useGustos()
   const alternarGusto = (id: string) =>
     guardarGustos({ ...gustos, noMeGusta: gustos.noMeGusta.includes(id) ? gustos.noMeGusta.filter((x) => x !== id) : [...gustos.noMeGusta, id] })
@@ -110,13 +114,16 @@ export default function Anadir(props: {
         ))}
       </div>
 
-      <button className="tarjeta flex w-full items-center gap-3 text-left" onClick={() => setCocinando(true)}>
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-xl dark:bg-emerald-950" aria-hidden>🍳</span>
-        <span>
-          <span className="block text-sm font-bold">He cocinado algo (empanada, guiso, bizcocho…)</span>
-          <span className="tenue block text-xs">Dime qué le has echado y en cuántas porciones lo cortas; yo calculo cada porción.</span>
-        </span>
-      </button>
+      <div className="grid grid-cols-2 gap-2">
+        <button className="tarjeta !p-3 text-left" onClick={() => setEscaneando(true)}>
+          <span className="block text-sm font-bold">▮▯▮ Escanear código</span>
+          <span className="tenue block text-xs">Apunta con la cámara al envase y lo busco yo.</span>
+        </button>
+        <button className="tarjeta !p-3 text-left" onClick={() => setCocinando(true)}>
+          <span className="block text-sm font-bold">🍳 He cocinado algo</span>
+          <span className="tenue block text-xs">Empanada, guiso… dime qué lleva y calculo la porción.</span>
+        </button>
+      </div>
 
       <div className="relative">
         <input
@@ -215,6 +222,21 @@ export default function Anadir(props: {
           }
           textoBorrar="Eliminar"
         />
+      )}
+      {escaneando && (
+        <Suspense fallback={null}>
+          <Escaner
+            onCerrar={() => setEscaneando(false)}
+            onAlimento={(a) => {
+              setEscaneando(false)
+              setElegido(a)
+            }}
+            onCrear={() => {
+              setEscaneando(false)
+              setCreando(true)
+            }}
+          />
+        </Suspense>
       )}
       {cocinando && (
         <PlatoCasero

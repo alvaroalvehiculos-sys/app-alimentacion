@@ -253,6 +253,13 @@ export const ALIMENTOS: Alimento[] = [
   a(O, 'paella', 'Paella / arroz con cosas (aprox.)', 150, 8, 20, 4, 1, '1 plato', 350),
   a(O, 'lasana', 'Lasaña de carne (aprox.)', 150, 8, 12, 8, 1, '1 ración', 300, 'h'),
   a(O, 'menu-plato-combinado', 'Plato combinado: filete, huevo y patatas (aprox.)', 165, 9, 12, 9, 1.2, '1 plato', 400),
+  // Comer fuera: una ración = la comida entera (los usa el botón «Como fuera»)
+  a(O, 'fuera-plancha', 'Fuera: carne o pescado a la plancha con ensalada o patata (aprox.)', 133, 10, 8.9, 6.2, 1, '1 comida', 450, 'u'),
+  a(O, 'fuera-menu', 'Fuera: menú del día completo, dos platos, pan y postre (aprox.)', 157, 6.4, 15.7, 7.1, 1.1, '1 menú', 700, 'u'),
+  a(O, 'fuera-combinado', 'Fuera: plato combinado, filete, huevo y patatas (aprox.)', 165, 9, 12, 9, 1.2, '1 plato', 400, 'u'),
+  a(O, 'fuera-bocadillo', 'Fuera: bocadillo de lomo o pechuga (aprox.)', 245, 14, 29, 8, 2, '1 bocadillo', 220, 'hu'),
+  a(O, 'fuera-rapida', 'Fuera: hamburguesa, patatas y refresco (aprox.)', 175, 5.8, 20, 7.5, 1, '1 menú', 600, 'hu'),
+  a(L, 'batido-proteico', 'Batido proteico de nevera (botella)', 52, 7.6, 3.5, 0.9, 0, '1 botella', 330, 'u'),
   // Para tus platos caseros
   a(O, 'masa-empanada', 'Masa de empanada refrigerada', 330, 7, 45, 13, 2, '1 lámina', 250, 'h'),
   a(O, 'masa-hojaldre', 'Masa de hojaldre', 400, 6, 37, 25, 1.5, '1 lámina', 230, 'h'),

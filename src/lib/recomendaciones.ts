@@ -243,3 +243,40 @@ export function hinchazonReciente(dias: Pick<Dia, 'fecha' | 'hinchazon'>[], fech
   const desde = sumarDias(fecha, -(ventana - 1))
   return dias.some((d) => d.fecha >= desde && d.fecha <= fecha && (d.hinchazon ?? 0) >= UMBRAL_HINCHAZON)
 }
+
+/** Comidas hechas fuera de casa (ración = la comida entera) */
+export const COMIDAS_FUERA = ['fuera-plancha', 'fuera-menu', 'fuera-combinado', 'fuera-bocadillo', 'fuera-rapida']
+
+/**
+ * Meta de una comida aún sin apuntar cuando el día se ha torcido (p. ej. has comido fuera):
+ * lo que queda del objetivo se reparte entre las comidas pendientes según su peso habitual.
+ * No baja del 60 % ni sube del 130 % de calorías de una comida normal, y la proteína nunca baja de la normal.
+ */
+export function metaRestante(comida: Comida, obj: Objetivos, consumido: Macros, pendientes: Comida[]): MetaComida & { ajuste: number } {
+  const base = metaComida(comida, obj)
+  const peso = (k: 'kcal' | 'prot') => pendientes.reduce((s, c) => s + REPARTO[c][k], 0)
+  if (!pendientes.includes(comida) || peso('kcal') <= 0) return { ...base, ajuste: 0 }
+  const kcal = limitar(((obj.kcal - consumido.kcal) * REPARTO[comida].kcal) / peso('kcal'), base.kcal * 0.6, base.kcal * 1.3)
+  const prot = limitar(((obj.prot - consumido.prot) * REPARTO[comida].prot) / peso('prot'), base.prot, base.prot * 1.6)
+  return { kcal, prot, ajuste: Math.round(kcal - base.kcal) }
+}
+
+/** Qué parte de la proteína del día debería llevarse a cada hora de la tarde */
+const PROTEINA_ESPERADA: [desde: number, parte: number][] = [[21, 0.8], [19, 0.65], [16, 0.5]]
+
+/** Gramos de proteína que faltan si a media tarde se va claramente corto; null si se va bien o aún es pronto */
+export function avisoProteina(hora: number, prot: number, objetivo: number): number | null {
+  const parte = PROTEINA_ESPERADA.find(([desde]) => hora >= desde)?.[1]
+  if (parte == null || prot >= objetivo * parte - 10) return null
+  return Math.round(objetivo - prot)
+}
+
+/** Proteína rápida que hay en cualquier súper o gasolinera, sin cocinar */
+export const PROTEINA_EN_RUTA: { alimento: string; gramos: number; texto: string }[] = [
+  { alimento: 'batido-proteico', gramos: 330, texto: 'Batido proteico de nevera' },
+  { alimento: 'yogur-proteinas', gramos: 240, texto: '2 yogures proteicos' },
+  { alimento: 'atun-natural', gramos: 112, texto: '2 latas de atún al natural' },
+  { alimento: 'pavo-lonchas', gramos: 100, texto: 'Un paquete pequeño de pavo en lonchas' },
+  { alimento: 'huevo', gramos: 120, texto: '2 huevos duros (los venden pelados)' },
+  { alimento: 'jamon-serrano', gramos: 60, texto: 'Un sobre de jamón serrano' },
+]

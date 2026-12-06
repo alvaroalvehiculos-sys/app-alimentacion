@@ -199,3 +199,49 @@ describe('plato casero', () => {
     expect(platoCasero('E', empanada, 0, cat)).toBeNull()
   })
 })
+
+import { alimentoDeOFF } from './off'
+import { avisoProteina, COMIDAS_FUERA, metaComida, metaRestante, PROTEINA_EN_RUTA } from './recomendaciones'
+
+describe('código de barras', () => {
+  it('convierte un producto de Open Food Facts', () => {
+    const a = alimentoDeOFF({ status: 1, product: { product_name: 'Yogur griego natural', brands: 'Hacendado, Mercadona', serving_quantity: '125',
+      nutriments: { 'energy-kcal_100g': 121.4, proteins_100g: 3.94, carbohydrates_100g: '4.1', fat_100g: 10, } } }, '8480000 123456')!
+    expect(a).toMatchObject({ id: 'codigo-8480000123456', nombre: 'Yogur griego natural (Hacendado)', kcal: 121, prot: 3.9, hc: 4.1, grasa: 10, fibra: 0, propio: true })
+    expect(a.racion).toEqual({ nombre: '1 ración', gramos: 125 })
+  })
+  it('si solo trae kilojulios los pasa a kcal; sin datos o sin producto, null', () => {
+    expect(alimentoDeOFF({ product: { product_name: 'X', nutriments: { energy_100g: 418.4, proteins_100g: 10 } } }, '12345678')!.kcal).toBe(100)
+    expect(alimentoDeOFF({ product: { product_name: 'X', nutriments: { proteins_100g: 10 } } }, '12345678')).toBeNull()
+    expect(alimentoDeOFF({ status: 0 }, '12345678')).toBeNull()
+  })
+})
+
+describe('comer fuera y proteína por la tarde', () => {
+  const obj = { ...m(2300, 164), agua: 2800 }
+  it('las comidas de fuera existen y una ración es la comida entera', () => {
+    for (const id of COMIDAS_FUERA) expect(cat.get(id)?.unidad, id).toBe(true)
+    for (const x of PROTEINA_EN_RUTA) expect(cat.has(x.alimento), x.alimento).toBe(true)
+  })
+  it('tras un menú del día fuerte, la cena baja de calorías pero no de proteína', () => {
+    const base = metaComida('cena', obj)
+    const consumido = m(550 + 1100, 40 + 45)
+    const cena = metaRestante('cena', obj, consumido, ['cena', 'snack'])
+    expect(cena.kcal).toBeLessThan(base.kcal)
+    expect(cena.kcal).toBeGreaterThanOrEqual(base.kcal * 0.6)
+    expect(cena.prot).toBeGreaterThanOrEqual(base.prot)
+    expect(cena.ajuste).toBeLessThan(0)
+  })
+  it('tras un bocadillo flojo de proteína, la cena sube la proteína; lo ya apuntado no se toca', () => {
+    const cena = metaRestante('cena', obj, m(1100, 55), ['cena'])
+    expect(cena.prot).toBeGreaterThan(metaComida('cena', obj).prot)
+    expect(metaRestante('comida', obj, m(1100, 55), ['cena'])).toMatchObject({ ...metaComida('comida', obj), ajuste: 0 })
+  })
+  it('aviso de proteína: solo por la tarde y si se va claramente corto', () => {
+    expect(avisoProteina(13, 20, 164)).toBeNull()
+    expect(avisoProteina(17, 50, 164)).toBe(114)
+    expect(avisoProteina(17, 80, 164)).toBeNull()
+    expect(avisoProteina(20, 90, 164)).toBe(74)
+    expect(avisoProteina(22, 125, 164)).toBeNull()
+  })
+})

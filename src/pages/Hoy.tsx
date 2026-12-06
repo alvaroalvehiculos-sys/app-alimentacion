@@ -4,7 +4,7 @@ import HojaAlimento from '../components/HojaAlimento'
 import { Anillo, avisar, Barra, fmt, Hoja, Ingredientes, MacrosLinea, Peso } from '../components/ui'
 import { CONSEJOS } from '../data/consejos'
 import { guardarCopia, posponerAviso } from '../copia'
-import { actualizarDia, apuntarVarios, copiarRegistros, db } from '../db'
+import { actualizarDia, apuntar, apuntarVarios, copiarRegistros, db } from '../db'
 import { PLAN } from '../data/plan'
 import { PLATOS } from '../data/platos'
 import { recetaDe } from '../data/recetas'
@@ -14,7 +14,8 @@ import { paraDescongelar, textoDescongelar } from '../lib/descongelar'
 import { fechaLarga, numeroDia, sumarDias } from '../lib/fechas'
 import { useMenuDias } from '../menu'
 import {
-  escalarPlato, filtrarPlatos, hinchazonReciente, metaCena, metaComida, type MetaCena, type PlatoEscalado,
+  avisoProteina, COMIDAS_FUERA, escalarPlato, filtrarPlatos, hinchazonReciente, metaCena, metaComida, metaRestante, PROTEINA_EN_RUTA,
+  type MetaCena, type PlatoEscalado,
 } from '../lib/recomendaciones'
 import { diaDePlan, HORARIO_AYUNO, objetivosDeFecha, opcionesDeComida, platoFijo, platosCompatibles } from '../lib/plan'
 import { COMIDAS, NOMBRE_COMIDA, type Alimento, type Comida, type Dia, type Perfil, type Registro } from '../types'
@@ -23,6 +24,8 @@ interface Tarjeta {
   rec: PlatoEscalado
   titulo: string
   reajuste: number
+  /** kcal de más o de menos por haber comido fuera */
+  ajusteFuera: number
 }
 
 const VASO_ML = 250
@@ -73,6 +76,12 @@ export default function Hoy(props: {
   })
 
   const faltaProt = Math.max(0, Math.round(obj.prot - total.prot))
+  // Si has comido fuera, lo que queda del día se reparte entre las comidas aún sin apuntar
+  const fuera = registros.some((r) => COMIDAS_FUERA.includes(r.alimentoId))
+  // …y cuya hora no haya pasado ya (a las 5 de la tarde no tiene sentido reajustar el desayuno)
+  const HORA_LIMITE: Record<Comida, number> = { desayuno: 13, comida: 18, snack: 21, cena: 24 }
+  const pendientes = COMIDAS.filter((c) => porComida(c).length === 0 && hora < HORA_LIMITE[c])
+  const protCorta = esHoy ? avisoProteina(hora, total.prot, obj.prot) : null
 
   return (
     <div className="space-y-3">
@@ -131,6 +140,41 @@ export default function Hoy(props: {
         </p>
       </section>
 
+      {fuera && (
+        <p className="rounded-2xl bg-violet-100 p-3 text-sm text-violet-900 dark:bg-violet-950/70 dark:text-violet-100" role="status">
+          <b>Hoy comes fuera.</b>{' '}
+          {pendientes.length
+            ? `He reajustado ${pendientes.map((c) => NOMBRE_COMIDA[c].toLowerCase()).join(', ')} para cuadrar el día: te quedan ${fmt(Math.max(0, obj.kcal - total.kcal))} kcal y ${faltaProt} g de proteína.`
+            : 'Ya está todo apuntado.'}{' '}
+          Fuera, pide plancha, deja el pan y cambia las patatas fritas por ensalada si puedes.
+        </p>
+      )}
+      {protCorta != null && (
+        <div className="rounded-2xl bg-emerald-100 p-3 text-sm text-emerald-950 dark:bg-emerald-950/70 dark:text-emerald-50" role="status">
+          <p><b>Vas corto de proteína: te faltan {protCorta} g.</b> Sin cocinar, en cualquier súper o gasolinera (toca + para apuntarlo en snacks):</p>
+          <ul className="mt-1.5 divide-y divide-emerald-900/10 dark:divide-emerald-100/10">
+            {PROTEINA_EN_RUTA.map((x) => {
+              const a = mapa.get(x.alimento)
+              if (!a) return null
+              return (
+                <li key={x.alimento} className="flex items-center justify-between gap-2 py-1">
+                  <span>{x.texto} <b className="tabular-nums">· {fmt((a.prot * x.gramos) / 100)} g</b></span>
+                  <button
+                    className="btn-primario !min-h-9 w-10 !px-0 text-lg"
+                    aria-label={`Apuntar ${x.texto}`}
+                    onClick={async () => {
+                      await apuntar(fecha, 'snack', a, x.gramos)
+                      avisar(`${x.texto}: apuntado en snacks`)
+                    }}
+                  >
+                    +
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        </div>
+      )}
       {esHoy && <Descongelar perfil={perfil} hoy={hoy} hora={hora} />}
       {esHoy && <AvisoCopia />}
 
@@ -170,13 +214,17 @@ export default function Hoy(props: {
         // Con menú del plan: 1.ª opción = plato del plan (cantidades fijas); las otras, alternativas compatibles
         const opciones = opcionesDeComida(c, fecha, mapa, { menu, evitar, platos, compatibles })
         const indice = opciones.length ? (dia?.opcion?.[c] ?? 0) % opciones.length : 0
-        const meta = c === 'cena' ? cena : metaComida(c, obj)
+        const restante = fuera ? metaRestante(c, obj, total, pendientes) : null
+        const meta = restante ?? (c === 'cena' ? cena : metaComida(c, obj))
         const tarjetas: Tarjeta[] = opciones.map((plato, i) => {
           const delPlan = !!menu && i === 0
+          // Comiendo fuera, también el plato del plan se ajusta a lo que queda del día
+          const fijo = delPlan && !restante?.ajuste
           return {
-            rec: delPlan ? platoFijo(plato, mapa) : escalarPlato(plato, meta, mapa),
+            rec: fijo ? platoFijo(plato, mapa) : escalarPlato(plato, meta, mapa),
             titulo: delPlan ? PLAN.nombre : menu ? 'Alternativa compatible' : 'Recomendación',
-            reajuste: c === 'cena' && cena.reajustada && !delPlan ? cena.extraProt : 0,
+            reajuste: !restante && c === 'cena' && cena.reajustada && !delPlan ? cena.extraProt : 0,
+            ajusteFuera: restante?.ajuste ?? 0,
           }
         })
         return (
@@ -235,6 +283,7 @@ function BloqueComida(props: {
   const [editando, setEditando] = useState<Registro | null>(null)
   const [guardando, setGuardando] = useState(false)
   const [verReceta, setVerReceta] = useState(false)
+  const [comoFuera, setComoFuera] = useState(false)
   const total = totalRegistros(registros)
   const hayApuntes = registros.length > 0
   const mostrar = n > 0 && (!hayApuntes || verSugerencia)
@@ -323,10 +372,15 @@ function BloqueComida(props: {
               <p className="mt-1 font-semibold leading-snug">{t.rec.plato.nombre}</p>
               <Ingredientes items={t.rec.items} mapa={mapa} className="mt-1.5 text-xs" />
               <MacrosLinea m={t.rec.macros} className="mt-1.5" />
-              {(t.reajuste > 0 || t.rec.puedeHinchar || t.rec.plato.minutos != null) && (
+              {(t.reajuste > 0 || t.ajusteFuera !== 0 || t.rec.puedeHinchar || t.rec.plato.minutos != null) && (
                 <div className="mt-1.5 flex flex-wrap gap-1.5">
                   {t.rec.plato.minutos != null && (
                     <span className="chip bg-stone-200/80 text-stone-700 dark:bg-neutral-800 dark:text-stone-300">⏱ {t.rec.plato.minutos} min</span>
+                  )}
+                  {t.ajusteFuera !== 0 && (
+                    <span className="chip bg-violet-600 text-white">
+                      {t.ajusteFuera > 0 ? 'Más cantidad' : 'Más ligero'} por comer fuera
+                    </span>
                   )}
                   {t.reajuste > 0 && (
                     <span className="chip bg-emerald-600 text-white">Cena reajustada: +{t.reajuste} g de proteína para compensar</span>
@@ -380,6 +434,9 @@ function BloqueComida(props: {
 
       <div className="mt-3 flex flex-wrap gap-2">
         <button className="btn-suave flex-1" onClick={props.onAnadir}>+ Añadir</button>
+        {!hayApuntes && (comida === 'comida' || comida === 'cena') && (
+          <button className="btn-suave" onClick={() => setComoFuera(true)}>🍴 Como fuera</button>
+        )}
         {!hayApuntes && props.deAyer.length > 0 && (
           <button
             className="btn-suave"
@@ -416,6 +473,36 @@ function BloqueComida(props: {
             setEditando(null)
           }}
         />
+      )}
+      {comoFuera && (
+        <Hoja titulo={`${NOMBRE_COMIDA[comida]} fuera de casa`} onCerrar={() => setComoFuera(false)}>
+          <p className="tenue mb-2 text-sm">Elige lo que más se parezca. Lo apunto y reajusto el resto del día para compensar.</p>
+          <ul className="space-y-2">
+            {COMIDAS_FUERA.map((id) => {
+              const a = mapa.get(id)
+              if (!a) return null
+              const m = macrosDe(a, a.racion.gramos)
+              return (
+                <li key={id}>
+                  <button
+                    className="w-full rounded-xl bg-stone-100 p-3 text-left dark:bg-neutral-800"
+                    onClick={async () => {
+                      await apuntar(fecha, comida, a, a.racion.gramos)
+                      setComoFuera(false)
+                      avisar('Apuntado. He reajustado el resto del día')
+                    }}
+                  >
+                    <span className="block text-sm font-semibold leading-snug">{a.nombre.replace(/^Fuera: /, '').replace(' (aprox.)', '').replace(/^./, (x) => x.toUpperCase())}</span>
+                    <span className="tabular-nums text-xs">
+                      <b>{fmt(m.kcal)} kcal</b> · <b className="text-emerald-700 dark:text-emerald-400">P {fmt(m.prot)} g</b>
+                    </span>
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+          <p className="tenue mt-3 text-xs">Son valores aproximados. Si sabes lo que has comido, es más exacto apuntarlo con «+ Añadir».</p>
+        </Hoja>
       )}
       {verReceta && recomendado && <HojaReceta rec={recomendado} mapa={mapa} onCerrar={() => setVerReceta(false)} />}
       {guardando && <GuardarHabitual comida={comida} registros={registros} onCerrar={() => setGuardando(false)} />}
