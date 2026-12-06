@@ -91,7 +91,9 @@ describe('gustos', () => {
       expect(suaves.length, c).toBeGreaterThanOrEqual(6)
     }
     expect(lista.some((p) => p.items.some((i) => PESCADO_FRESCO.includes(i.alimento)))).toBe(false)
-    expect(lista.filter((p) => p.items.some((i) => ['pechuga-pollo', 'pollo-asado', 'carne-picada'].includes(i.alimento))).length).toBeGreaterThanOrEqual(12)
+    expect(lista.filter((p) => p.items.some((i) => ['pollo-crudo', 'pollo-asado', 'carne-picada'].includes(i.alimento))).length).toBeGreaterThanOrEqual(12)
+    // la carne va siempre en crudo
+    expect(PLATOS.some((p) => p.items.some((i) => ['pechuga-pollo', 'pechuga-pavo', 'ternera-magra', 'lomo-cerdo', 'salmon'].includes(i.alimento)))).toBe(false)
     // tus básicos aparecen: batata, merluza rebozada y trigueros
     for (const id of ['boniato', 'merluza-rebozada', 'esparragos'])
       expect(lista.some((p) => p.items.some((i) => i.alimento === id)), id).toBe(true)

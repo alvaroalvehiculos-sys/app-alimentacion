@@ -33,8 +33,24 @@ const MINUTOS: Record<string, number> = {
   'n-pollo-limon-arroz': 10, 'n-picada-patata': 12,
 }
 
+/**
+ * La carne y el salmón se dan siempre en crudo, que es como se pesan antes de cocinar.
+ * Los platos están escritos con el peso ya hecho: aquí se pasan a su equivalente en crudo
+ * (misma proteína), redondeado a 10 g.
+ */
+const EN_CRUDO: Record<string, [id: string, factor: number]> = {
+  'pechuga-pollo': ['pollo-crudo', 31 / 23],
+  'pechuga-pavo': ['pavo-crudo', 29 / 24],
+  'ternera-magra': ['ternera-cruda', 28 / 21],
+  'lomo-cerdo': ['lomo-crudo', 27 / 22],
+  salmon: ['salmon-crudo', 22 / 20],
+}
+
 function p(comida: Comida, id: string, nombre: string, ...ing: Ing[]): Plato {
-  const items: ItemPlato[] = ing.map(([alimento, gramos]) => ({ alimento, gramos }))
+  const items: ItemPlato[] = ing.map(([alimento, gramos]) => {
+    const crudo = EN_CRUDO[alimento]
+    return crudo ? { alimento: crudo[0], gramos: Math.round((gramos * crudo[1]) / 10) * 10 } : { alimento, gramos }
+  })
   return { id, nombre, comida, items, minutos: MINUTOS[id] ?? 5 }
 }
 
