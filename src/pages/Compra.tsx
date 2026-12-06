@@ -2,14 +2,12 @@ import { useMemo, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { avisar, Segmentos } from '../components/ui'
 import { PLAN } from '../data/plan'
-import { PLATOS } from '../data/platos'
 import { db } from '../db'
-import { useCatalogo, useGustos, useModoObjetivos, usePlanActivo } from '../hooks'
+import { useCatalogo } from '../hooks'
 import { cantidadCompra, diasDeCompra, listaCompra, textoCompra } from '../lib/compra'
 import { aFecha, fechaCorta } from '../lib/fechas'
-import { diaDePlan, objetivosDeFecha, opcionesDeComida, platosCompatibles } from '../lib/plan'
-import { escalarPlato, filtrarPlatos, metaComida } from '../lib/recomendaciones'
-import { COMIDAS, NOMBRE_COMIDA, type ItemPlato, type Perfil } from '../types'
+import { useMenuDias } from '../menu'
+import type { Perfil } from '../types'
 
 type Cual = 'esta' | 'siguiente'
 interface Marcas {
@@ -19,34 +17,11 @@ interface Marcas {
 
 export default function Compra({ perfil, hoy }: { perfil: Perfil; hoy: string }) {
   const { mapa } = useCatalogo()
-  const gustos = useGustos()
-  const planActivo = usePlanActivo()
-  const modo = useModoObjetivos()
   // De viernes a domingo lo normal es comprar ya para la semana siguiente
   const [cual, setCual] = useState<Cual>(() => ([0, 5, 6].includes(aFecha(hoy).getDay()) ? 'siguiente' : 'esta'))
   const fechas = useMemo(() => diasDeCompra(hoy, cual), [hoy, cual])
-  const dias = useLiveQuery(() => db.dias.where('fecha').between(fechas[0], fechas.at(-1)!, true, true).toArray(), [fechas]) ?? []
   const marcas = useLiveQuery(() => db.ajustes.get('compra'), [])?.valor as Marcas | undefined
-
-  const platos = useMemo(() => filtrarPlatos(PLATOS, gustos), [gustos])
-  const compatibles = useMemo(() => platosCompatibles(mapa, platos), [mapa, platos])
-
-  // Para cada día, el plato que saldría en «Hoy» (o el que ya hayas elegido deslizando)
-  const menu = useMemo(() => fechas.map((fecha) => {
-    const plan = planActivo ? diaDePlan(fecha) : null
-    if (plan?.tipo === 'libre') return { fecha, libre: plan.motivo, comidas: [] as { nombre: string; items: ItemPlato[] }[] }
-    const m = plan?.tipo === 'menu' ? plan : null
-    const dia = dias.find((d) => d.fecha === fecha)
-    const obj = objetivosDeFecha(perfil, fecha, dia?.entreno, mapa, planActivo, modo)
-    const comidas = COMIDAS.flatMap((c) => {
-      const ops = opcionesDeComida(c, fecha, mapa, { menu: m, evitar: false, platos, compatibles })
-      if (!ops.length) return []
-      const i = (dia?.opcion?.[c] ?? 0) % ops.length
-      const items = m && i === 0 ? ops[i].items : escalarPlato(ops[i], metaComida(c, obj), mapa).items
-      return [{ nombre: `${NOMBRE_COMIDA[c]}: ${ops[i].nombre}`, items }]
-    })
-    return { fecha, libre: null, comidas }
-  }), [fechas, dias, planActivo, modo, perfil, mapa, platos, compatibles])
+  const menu = useMenuDias(perfil, fechas)
 
   const grupos = useMemo(() => listaCompra(menu.flatMap((d) => d.comidas.map((c) => c.items)), mapa), [menu, mapa])
   const clave = `${fechas[0]}/${fechas.at(-1)}`
@@ -77,11 +52,12 @@ export default function Compra({ perfil, hoy }: { perfil: Perfil; hoy: string })
     }
   }
 
-  const conPlan = menu.some((d) => planActivo && diaDePlan(d.fecha)?.tipo === 'menu')
+  const conPlan = menu.some((d) => d.delPlan)
   return (
     <div className="space-y-3">
       <header className="px-1">
         <h1 className="text-lg font-extrabold leading-tight">Lista de la compra</h1>
+        <p className="text-sm">Todo lo que tienes que tener en casa para las comidas de la semana.</p>
         <p className="tenue text-xs">
           Del {fechaCorta(fechas[0])} al {fechaCorta(fechas.at(-1)!)} · sale de {conPlan ? `tu ${PLAN.nombre.toLowerCase()}` : 'las recomendaciones de cada día'}
         </p>

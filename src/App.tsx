@@ -20,7 +20,9 @@ const ICONOS: Record<Pestana, string> = {
   progreso: 'M4 19V5M4 19h16M8 15l4-5 3 3 4-6',
   ajustes: 'M4 7h10M18 7h2M4 17h2M10 17h10M16 4.5v5M8 14.5v5',
 }
-const NOMBRES: Record<Pestana, string> = { hoy: 'Hoy', anadir: 'Añadir', compra: 'Compra', progreso: 'Progreso', ajustes: 'Ajustes' }
+const NOMBRES: Record<Pestana, string> = { hoy: 'Hoy', anadir: 'Añadir', compra: 'Lista compra', progreso: 'Progreso', ajustes: 'Ajustes' }
+// «Añadir» no va en la barra: se entra desde el botón «+ Añadir» de cada comida en «Hoy»
+const BARRA: Pestana[] = ['hoy', 'compra', 'progreso', 'ajustes']
 
 function comidaPorHora(h: number): Comida {
   if (h < 11) return 'desayuno'
@@ -85,21 +87,18 @@ export default function App() {
 
       <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-stone-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur dark:border-neutral-800 dark:bg-neutral-900/95">
         <div className="mx-auto flex max-w-md">
-          {(Object.keys(NOMBRES) as Pestana[]).map((p) => {
-            const activa = p === pestana
+          {BARRA.map((p) => {
+            const activa = p === pestana || (p === 'hoy' && pestana === 'anadir')
             return (
               <button
                 key={p}
-                onClick={() => {
-                  if (p === 'anadir' && pestana !== 'anadir') setComida(null)
-                  ir(p)
-                }}
+                onClick={() => ir(p)}
                 aria-current={activa ? 'page' : undefined}
                 className={`flex min-h-16 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium ${
                   activa ? 'text-emerald-600 dark:text-emerald-400' : 'tenue'
                 }`}
               >
-                <span className={p === 'anadir' ? `flex h-8 w-12 items-center justify-center rounded-full ${activa ? 'bg-emerald-600 text-white' : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'}` : ''}>
+                <span>
                   <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                     <path d={ICONOS[p]} />
                   </svg>

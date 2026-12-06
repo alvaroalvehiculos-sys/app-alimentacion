@@ -91,3 +91,26 @@ describe('resumen semanal', () => {
     expect(t).toMatch(/Te pasas unas 400 kcal/)
   })
 })
+
+import { calendarioDescongelar, paraDescongelar, textoDescongelar } from './descongelar'
+
+describe('descongelar', () => {
+  const lunes = Object.values((diaDePlan('2026-12-08') as { platos: Record<string, { items: { alimento: string; gramos: number }[] }> }).platos).map((p) => p.items)
+  it('solo carne y pescado congelados; ni huevos ni lo que va directo a la freidora', () => {
+    const l = paraDescongelar(lunes, cat)
+    expect(l.map((x) => x.alimento.id).sort()).toEqual(['pavo-crudo', 'ternera-cruda'])
+    expect(textoDescongelar(l)).toBe('180 g de ternera magra, 200 g de pechuga de pavo')
+    expect(paraDescongelar([[{ alimento: 'merluza-rebozada', gramos: 250 }, { alimento: 'huevo', gramos: 120 }]], cat)).toEqual([])
+  })
+  it('el calendario pone el aviso la víspera a las 20:00 y se salta los días sin nada', () => {
+    const ics = calendarioDescongelar([
+      { fecha: '2026-12-08', lineas: paraDescongelar(lunes, cat) },
+      { fecha: '2026-12-09', lineas: [] },
+    ])
+    expect(ics.match(/BEGIN:VEVENT/g)).toHaveLength(1)
+    expect(ics).toContain('DTSTART:20261207T200000')
+    expect(ics).toContain('UID:descongelar-2026-12-08@')
+    expect(ics).toContain('SUMMARY:Sacar a descongelar: 180 g de ternera magra\\, 200 g de pechuga de pavo')
+    expect(ics).toContain('BEGIN:VALARM')
+  })
+})
