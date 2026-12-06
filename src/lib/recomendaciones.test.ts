@@ -5,6 +5,7 @@ import { COMIDAS, type Objetivos } from '../types'
 import { sumarDias } from './fechas'
 import { analizarHinchazon } from './hinchazon'
 import {
+  PESCADO_FRESCO,
   escalarPlato, filtrarPlatos, GUSTOS_POR_DEFECTO, hinchazonReciente, macrosItems, metaCena, metaComida, opcionesDelDia, platoPuedeHinchar,
 } from './recomendaciones'
 
@@ -89,12 +90,14 @@ describe('gustos', () => {
       const suaves = lista.filter((p) => p.comida === c && !platoPuedeHinchar(p, cat))
       expect(suaves.length, c).toBeGreaterThanOrEqual(6)
     }
+    expect(lista.some((p) => p.items.some((i) => PESCADO_FRESCO.includes(i.alimento)))).toBe(false)
+    expect(lista.filter((p) => p.items.some((i) => ['pechuga-pollo', 'pollo-asado', 'carne-picada'].includes(i.alimento))).length).toBeGreaterThanOrEqual(12)
     // tus básicos aparecen: batata, merluza rebozada y trigueros
     for (const id of ['boniato', 'merluza-rebozada', 'esparragos'])
       expect(lista.some((p) => p.items.some((i) => i.alimento === id)), id).toBe(true)
   })
   it('«no me gusta» quita cualquier plato que lleve ese alimento', () => {
-    const lista = filtrarPlatos(PLATOS, { noMeGusta: ['atun-natural', 'salmon'], cocinarPoco: false })
+    const lista = filtrarPlatos(PLATOS, { noMeGusta: ['atun-natural', 'salmon'], cocinarPoco: false, pocoPescado: false })
     expect(lista.some((p) => p.items.some((i) => ['atun-natural', 'salmon'].includes(i.alimento)))).toBe(false)
     expect(lista.length).toBeGreaterThan(40)
   })

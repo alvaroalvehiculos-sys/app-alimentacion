@@ -107,6 +107,7 @@ export const ALIMENTOS: Alimento[] = [
   a(L, 'leche-entera', 'Leche entera', 63, 3.1, 4.7, 3.6, 0, '1 vaso', 250, 'h'),
   a(L, 'requeson', 'Requesón', 98, 11, 3.4, 4.3, 0, '1 ración', 100, 'h'),
   a(L, 'cottage', 'Queso cottage', 84, 11, 4.3, 2.3, 0, '1 tarrina', 150, 'h'),
+  a(L, 'nata-sin-lactosa', 'Nata ligera para cocinar sin lactosa (15 %)', 160, 2.5, 4, 15, 0, '2 cucharadas', 30),
   a(L, 'cottage-sin-lactosa', 'Queso cottage sin lactosa', 84, 11, 4.3, 2.3, 0, '1 tarrina', 200, 'd'),
   a(L, 'yogur-griego-proteico', 'Yogur griego proteico sin lactosa', 62, 10, 3.8, 0.4, 0, '1 tarrina', 200, 'd'),
   a(L, 'queso-burgos', 'Queso fresco de Burgos', 190, 13, 3, 14, 0, '1 tarrina', 75, 'h'),

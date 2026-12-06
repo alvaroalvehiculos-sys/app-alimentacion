@@ -7,6 +7,7 @@ import { guardarCopia, posponerAviso } from '../copia'
 import { actualizarDia, apuntarVarios, copiarRegistros, db } from '../db'
 import { PLAN } from '../data/plan'
 import { PLATOS } from '../data/platos'
+import { recetaDe } from '../data/recetas'
 import { useCatalogo, useCopia, useGustos, useModoObjetivos, usePlanActivo } from '../hooks'
 import { estadoNutriente, macrosDe, textoAyuda, totalRegistros } from '../lib/calculo'
 import { calendarioDescongelar, paraDescongelar, textoDescongelar } from '../lib/descongelar'
@@ -233,6 +234,7 @@ function BloqueComida(props: {
   const [verSugerencia, setVerSugerencia] = useState(false)
   const [editando, setEditando] = useState<Registro | null>(null)
   const [guardando, setGuardando] = useState(false)
+  const [verReceta, setVerReceta] = useState(false)
   const total = totalRegistros(registros)
   const hayApuntes = registros.length > 0
   const mostrar = n > 0 && (!hayApuntes || verSugerencia)
@@ -275,11 +277,22 @@ function BloqueComida(props: {
     <section className="tarjeta" aria-label={NOMBRE_COMIDA[comida]}>
       <div className="flex items-baseline justify-between gap-2">
         <h2 className="text-base font-bold">{NOMBRE_COMIDA[comida]}</h2>
-        {hayApuntes && (
-          <span className="tabular-nums text-xs">
-            <b>{fmt(total.kcal)} kcal</b> · <b className="text-emerald-700 dark:text-emerald-400">P {fmt(total.prot)} g</b>
-          </span>
-        )}
+        <div className="flex items-center gap-2">
+          {hayApuntes && (
+            <span className="tabular-nums text-xs">
+              <b>{fmt(total.kcal)} kcal</b> · <b className="text-emerald-700 dark:text-emerald-400">P {fmt(total.prot)} g</b>
+            </span>
+          )}
+          {recomendado && (
+            <button
+              className="chip bg-emerald-100 !px-3 !py-1.5 !text-xs font-semibold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
+              onClick={() => setVerReceta(true)}
+              aria-label={`Receta de ${recomendado.plato.nombre}`}
+            >
+              ⓘ Receta
+            </button>
+          )}
+        </div>
       </div>
 
       {mostrar && (
@@ -410,8 +423,48 @@ function BloqueComida(props: {
           }}
         />
       )}
+      {verReceta && recomendado && <HojaReceta rec={recomendado} mapa={mapa} onCerrar={() => setVerReceta(false)} />}
       {guardando && <GuardarHabitual comida={comida} registros={registros} onCerrar={() => setGuardando(false)} />}
     </section>
+  )
+}
+
+function HojaReceta({ rec, mapa, onCerrar }: { rec: PlatoEscalado; mapa: Map<string, Alimento>; onCerrar: () => void }) {
+  const receta = recetaDe(rec.plato, rec.items, mapa)
+  return (
+    <Hoja titulo={rec.plato.nombre} onCerrar={onCerrar}>
+      <div className="flex flex-wrap items-center gap-2">
+        {rec.plato.minutos != null && <span className="chip bg-stone-200/80 text-stone-700 dark:bg-neutral-800 dark:text-stone-300">⏱ {rec.plato.minutos} min</span>}
+        <MacrosLinea m={rec.macros} />
+      </div>
+      <h3 className="mt-4 text-sm font-bold">Ingredientes</h3>
+      <ul className="mt-1 space-y-0.5 text-sm">
+        {rec.items.map((it) => {
+          const a = mapa.get(it.alimento)
+          return (
+            <li key={it.alimento} className="flex justify-between gap-3">
+              <span>{a?.nombre ?? it.alimento}</span>
+              <span className="tenue shrink-0 tabular-nums">{a?.unidad ? `${Math.round(it.gramos / a.racion.gramos)} ud.` : `${it.gramos} g`}</span>
+            </li>
+          )
+        })}
+      </ul>
+      <h3 className="mt-4 text-sm font-bold">Cómo se hace</h3>
+      <ol className="mt-1 space-y-2 text-sm leading-snug">
+        {receta.pasos.map((paso, i) => (
+          <li key={i} className="flex gap-2.5">
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-xs font-bold text-white">{i + 1}</span>
+            <span>{paso}</span>
+          </li>
+        ))}
+      </ol>
+      {receta.truco && (
+        <p className="mt-4 rounded-xl bg-amber-100 p-3 text-sm text-amber-900 dark:bg-amber-950/70 dark:text-amber-100"><b>Para darle sabor:</b> {receta.truco}</p>
+      )}
+      {receta.llevar && (
+        <p className="mt-2 rounded-xl bg-sky-100 p-3 text-sm text-sky-900 dark:bg-sky-950/70 dark:text-sky-100"><b>Para llevar:</b> {receta.llevar}</p>
+      )}
+    </Hoja>
   )
 }
 

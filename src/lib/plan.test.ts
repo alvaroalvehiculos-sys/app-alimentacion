@@ -48,11 +48,11 @@ describe('plan de diciembre', () => {
     if (s2?.tipo !== 'menu') throw new Error('debería ser menú')
     expect(s2.platos.comida.nombre).toContain('Pavo')
     expect(s2.platos.comida.items[0].alimento).toBe('pavo-crudo')
-    // el pescado rebozado del lunes no cambia; la merluza del arroz del sábado sí pasa a bacalao
+    // el pescado rebozado del lunes no cambia; el pollo del arroz del sábado pasa a pavo
     expect(s2.platos.cena.items[0].alimento).toBe('merluza-rebozada')
     const sabado = diaDePlan('2026-12-19')
     if (sabado?.tipo !== 'menu') throw new Error('debería ser menú')
-    expect(sabado.platos.comida.items.map((i) => i.alimento)).toContain('bacalao')
+    expect(sabado.platos.comida.items.map((i) => i.alimento)).toContain('pavo-crudo')
     const s3 = diaDePlan('2026-12-22')
     if (s3?.tipo !== 'menu') throw new Error('debería ser menú')
     expect(s3.platos.comida.items[0].alimento).toBe('solomillo-cerdo')

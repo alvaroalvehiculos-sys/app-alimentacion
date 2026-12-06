@@ -44,7 +44,7 @@ describe('lista de la compra', () => {
     })
     expect(platos).toHaveLength(24)
     const lineas = listaCompra(platos, cat).flatMap(([, ls]) => ls)
-    expect(lineas.find((l) => l.alimento.id === 'pollo-crudo')!.gramos).toBe(600)
+    expect(lineas.find((l) => l.alimento.id === 'pollo-crudo')!.gramos).toBe(900)
     expect(lineas.some((l) => l.alimento.id === 'coliflor')).toBe(false)
   })
 })
@@ -112,5 +112,31 @@ describe('descongelar', () => {
     expect(ics).toContain('UID:descongelar-2026-12-08@')
     expect(ics).toContain('SUMMARY:Sacar a descongelar: 180 g de ternera magra\\, 200 g de pechuga de pavo')
     expect(ics).toContain('BEGIN:VALARM')
+  })
+})
+
+import { recetaDe } from '../data/recetas'
+import { PLATOS } from '../data/platos'
+import { MENU_PLAN } from '../data/plan'
+
+describe('recetas', () => {
+  it('todos los platos (recomendador y plan) tienen receta con pasos, sin ajo ni cebolla', () => {
+    const plan = Object.entries(MENU_PLAN).flatMap(([d, menu]) =>
+      Object.entries(menu).map(([c, x]) => ({ id: `plan-${d}-${c}-s1`, nombre: x.nombre, comida: c as 'cena', items: x.items })))
+    for (const p of [...PLATOS, ...plan]) {
+      const r = recetaDe(p, p.items, cat)
+      expect(r.pasos.length, p.nombre).toBeGreaterThan(0)
+      expect(r.pasos.length, p.nombre).toBeLessThanOrEqual(6)
+      if (!p.items.some((i) => i.alimento === 'cebolla')) expect(JSON.stringify(r), p.nombre).not.toMatch(/\bajo\b|cebolla\b/i)
+    }
+  })
+  it('tu cena de batata, carne picada y cottage tiene su receta, también en el plan', () => {
+    const jueves = diaDePlan('2026-12-10')
+    if (jueves?.tipo !== 'menu') throw new Error('debería ser menú')
+    expect(jueves.platos.cena.nombre).toContain('Batata rellena')
+    expect(recetaDe(jueves.platos.cena, jueves.platos.cena.items, cat).pasos[0]).toMatch(/microondas/)
+    const curry = diaDePlan('2026-12-23')
+    if (curry?.tipo !== 'menu') throw new Error('debería ser menú')
+    expect(recetaDe(curry.platos.comida, curry.platos.comida.items, cat).pasos.join(' ')).toMatch(/curry/)
   })
 })

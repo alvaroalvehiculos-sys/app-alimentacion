@@ -28,6 +28,9 @@ const MINUTOS: Record<string, number> = {
   'n-ensalada-atun-patata': 12, 'n-muslo-berenjena': 40, 'n-pollo-champinones': 20,
   'n-merluza-rebozada-batata': 15, 'n-pavo-batata': 12, 'n-revuelto-trigueros': 12, 'n-pollo-trigueros': 12,
   'n-tortilla-atun': 10,
+  'c-pollo-curry': 12, 'c-pollo-patata-freidora': 15, 'c-picada-arroz': 10, 'c-wrap-pollo': 5, 'c-pollo-pimenton-batata': 12,
+  'n-batata-cottage-picada': 12, 'n-pollo-curry-batata': 12, 'n-pollo-pimenton-patata': 12, 'n-hamburguesa-batata': 12,
+  'n-pollo-limon-arroz': 10, 'n-picada-patata': 12,
 }
 
 function p(comida: Comida, id: string, nombre: string, ...ing: Ing[]): Plato {
@@ -82,6 +85,12 @@ export const PLATOS: Plato[] = [
   p('comida', 'c-merluza-rebozada-arroz', 'Merluza rebozada al huevo (freidora de aire) con vasito de arroz y ensalada', ['merluza-rebozada', 300], ['arroz-blanco', 125], ['lechuga', 80], ['tomate', 100], ['aceite-oliva', 5]),
   p('comida', 'c-hamburguesa-rapida', 'Hamburguesas a la plancha con batata al microondas y tomate', ['carne-picada', 200], ['boniato', 250], ['tomate', 150], ['aceite-oliva', 5]),
   p('comida', 'c-ensalada-pollo-asado', 'Ensalada de bolsa con pollo asado, quinoa de vasito y aguacate', ['pollo-asado', 160], ['quinoa', 180], ['rucula', 50], ['tomate', 100], ['aguacate', 60], ['aceite-oliva', 10]),
+  // A tu manera: mucho pollo, carne picada, batata y poco fogón; aguantan bien en táper
+  p('comida', 'c-pollo-curry', 'Pollo al curry rápido con arroz de vasito', ['pechuga-pollo', 170], ['arroz-blanco', 220], ['nata-sin-lactosa', 40], ['zanahoria', 60], ['aceite-oliva', 5]),
+  p('comida', 'c-pollo-patata-freidora', 'Pollo y patatas a la freidora de aire con pimentón', ['pechuga-pollo', 170], ['patata', 280], ['tomate', 100], ['aceite-oliva', 10]),
+  p('comida', 'c-picada-arroz', 'Arroz con carne picada y tomate', ['carne-picada', 180], ['arroz-blanco', 220], ['tomate-triturado', 100], ['aceite-oliva', 5]),
+  p('comida', 'c-wrap-pollo', 'Tortillas de maíz con pollo asado, lechuga y tomate', ['tortillas-maiz', 100], ['pollo-asado', 170], ['lechuga', 50], ['tomate', 100], ['aguacate', 40]),
+  p('comida', 'c-pollo-pimenton-batata', 'Pollo al pimentón con batata al microondas y calabacín', ['pechuga-pollo', 170], ['boniato', 250], ['calabacin', 120], ['aceite-oliva', 10]),
 
   // ── Cenas (ligeras y fáciles de digerir) ───────────────────────────
   p('cena', 'n-merluza-vapor', 'Merluza al vapor con patata y calabacín', ['merluza', 220], ['patata', 150], ['calabacin', 150], ['aceite-oliva', 5]),
@@ -105,6 +114,12 @@ export const PLATOS: Plato[] = [
   p('cena', 'n-tortilla-atun', 'Tortilla francesa de atún con batata al microondas y tomate', ['huevo', 120], ['clara', 99], ['atun-natural', 56], ['boniato', 200], ['tomate', 150], ['aceite-oliva', 5]),
   p('cena', 'n-revuelto-trigueros', 'Revuelto de espárragos trigueros con gambas y batata', ['esparragos', 150], ['huevo', 120], ['gambas', 120], ['boniato', 150], ['aceite-oliva', 5]),
   p('cena', 'n-pollo-trigueros', 'Pollo a la plancha con espárragos trigueros y batata', ['pechuga-pollo', 150], ['esparragos', 150], ['boniato', 150], ['aceite-oliva', 5]),
+  p('cena', 'n-batata-cottage-picada', 'Batata rellena de carne picada y queso cottage', ['boniato', 180], ['carne-picada', 150], ['cottage-sin-lactosa', 100]),
+  p('cena', 'n-pollo-curry-batata', 'Pollo al curry con batata y espinacas', ['pechuga-pollo', 150], ['boniato', 180], ['nata-sin-lactosa', 30], ['espinacas', 80]),
+  p('cena', 'n-pollo-pimenton-patata', 'Pollo al pimentón con patata al microondas y judías verdes', ['pechuga-pollo', 150], ['patata', 200], ['judias-verdes', 120], ['aceite-oliva', 5]),
+  p('cena', 'n-hamburguesa-batata', 'Hamburguesa de ternera con batata y ensalada', ['carne-picada', 170], ['boniato', 180], ['lechuga', 60], ['tomate', 100], ['aceite-oliva', 5]),
+  p('cena', 'n-pollo-limon-arroz', 'Pollo al limón con arroz de vasito y calabacín', ['pechuga-pollo', 150], ['arroz-blanco', 125], ['calabacin', 150], ['aceite-oliva', 5]),
+  p('cena', 'n-picada-patata', 'Carne picada salteada con patata y pimiento', ['carne-picada', 160], ['patata', 200], ['pimiento-rojo', 80], ['aceite-oliva', 5]),
 
   // ── Snacks ─────────────────────────────────────────────────────────
   p('snack', 's-skyr-arandanos', 'Skyr con arándanos y avena', ['skyr', 150], ['arandanos', 80], ['avena', 20]),

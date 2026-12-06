@@ -99,6 +99,18 @@ export default function Ajustes({ perfil }: { perfil: Perfil }) {
             </span>
           </span>
         </label>
+        <label className="flex items-start gap-3">
+          <input
+            type="checkbox" className="mt-1 h-5 w-5 accent-emerald-600" checked={gustos.pocoPescado}
+            onChange={(e) => guardarGustos({ ...gustos, pocoPescado: e.target.checked })}
+          />
+          <span>
+            <span className="block text-sm font-semibold">Poco pescado</span>
+            <span className="tenue block text-xs">
+              No se recomienda pescado que haya que cocinar. Se quedan el atún de lata, las gambas cocidas y el rebozado de freidora.
+            </span>
+          </span>
+        </label>
         <div>
           <p className="text-sm font-semibold">No me gusta</p>
           <p className="tenue text-xs">

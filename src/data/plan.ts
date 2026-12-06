@@ -42,7 +42,8 @@ export const MENU_PLAN: Record<number, MenuDia> = {
   },
   3: {
     desayuno: m('Cottage con tortitas de arroz, pavo en lonchas y naranja', ['cottage-sin-lactosa', 200], ['tortitas-arroz', 18], ['pavo-lonchas', 60], ['naranja', 180]),
-    comida: m('Salmón con patata, boniato y zanahoria asada', ['salmon-crudo', 180], ['patata', 150], ['boniato', 100], ['zanahoria', 80], AOVE),
+    // Tu receta: pollo con curry, un poco de nata y pimentón dulce
+    comida: m('Pollo al curry con patata, batata y zanahoria', ['pollo-crudo', 200], ['patata', 150], ['boniato', 100], ['zanahoria', 80], ['nata-sin-lactosa', 30]),
     snack: m('Yogur griego proteico con whey, fresas y chocolate 85 %', ['yogur-griego-proteico', 200], ['whey', 15], ['fresas', 150], ['chocolate-85', 15]),
     cena: m('Revuelto de 3 huevos con gambas y espinacas + tortita de arroz', ['huevo', 180], ['gambas', 150], ['espinacas', 80], ['tortitas-arroz', 9], AOVE),
   },
@@ -50,7 +51,8 @@ export const MENU_PLAN: Record<number, MenuDia> = {
     desayuno: m('Avena de la noche anterior con whey, fresas y crema de cacahuete', ['avena', 50], ['leche-sin-lactosa', 200], ['whey', 30], ['fresas', 100], ['mantequilla-cacahuete', 15]),
     comida: m('Bol de arroz con pollo especiado, judías verdes y zanahoria', ['arroz-basmati-crudo', 80], ['pollo-crudo', 200], ['judias-verdes', 75], ['zanahoria', 80], AOVE),
     snack: m('Atún al natural con tortitas de arroz y tomate', ['atun-natural', 56], ['tortitas-arroz', 18], ['tomate', 150]),
-    cena: m('Lomo de cerdo fresco con patata y pimiento rojo asado', ['lomo-crudo', 180], ['patata', 200], ['pimiento-rojo', 80], AOVE),
+    // Tu cena favorita
+    cena: m('Batata rellena de carne picada y queso cottage', ['boniato', 150], ['carne-picada', 180], ['cottage-sin-lactosa', 100]),
   },
   5: {
     desayuno: m('Tortillas de maíz con 3 huevos revueltos, jamón serrano y tomate', ['tortillas-maiz', 50], ['huevo', 180], ['jamon-serrano', 40], ['tomate', 100]),
@@ -60,7 +62,7 @@ export const MENU_PLAN: Record<number, MenuDia> = {
   },
   6: {
     desayuno: m('Tortitas de avena y claras con plátano y crema de cacahuete', ['avena', 40], ['clara', 198], ['platano', 60], ['mantequilla-cacahuete', 15]),
-    comida: m('Arroz con gambas y merluza, sofrito de pimiento y tomate', ['arroz-basmati-crudo', 80], ['gambas', 100], ['merluza', 100], ['pimiento-rojo', 80], ['tomate-triturado', 100], AOVE),
+    comida: m('Arroz con pollo y gambas, sofrito de pimiento y tomate', ['arroz-basmati-crudo', 80], ['pollo-crudo', 100], ['gambas', 100], ['pimiento-rojo', 80], ['tomate-triturado', 100], AOVE),
     snack: m('Batido de whey, leche sin lactosa y kiwi', ['whey', 30], ['leche-sin-lactosa', 250], ['kiwi', 75]),
     cena: m('Tortilla de patata sin cebolla (3 huevos y claras) con ensalada', ['huevo', 180], ['clara', 165], ['patata', 200], ['lechuga', 80], ['tomate', 100], AOVE),
   },
@@ -70,14 +72,14 @@ export const MENU_PLAN: Record<number, MenuDia> = {
 export const CAMBIOS_SEMANA: Record<number, { texto: string; alimentos: Record<string, string>; nombres: [string, string][] }> = {
   1: { texto: 'Menú base', alimentos: {}, nombres: [] },
   2: {
-    texto: 'Pollo por pavo, merluza por bacalao fresco y salmón por trucha',
-    alimentos: { 'pollo-crudo': 'pavo-crudo', merluza: 'bacalao', 'salmon-crudo': 'trucha' },
-    nombres: [['Pollo', 'Pavo'], ['pollo', 'pavo'], ['Merluza', 'Bacalao fresco'], ['merluza', 'bacalao fresco'], ['Salmón', 'Trucha']],
+    texto: 'Pollo por pavo',
+    alimentos: { 'pollo-crudo': 'pavo-crudo' },
+    nombres: [['Pollo', 'Pavo'], ['pollo', 'pavo']],
   },
   3: {
-    texto: 'Ternera por solomillo de cerdo y gambas por sepia o calamar',
-    alimentos: { 'ternera-cruda': 'solomillo-cerdo', gambas: 'sepia' },
-    nombres: [['Ternera magra', 'Solomillo de cerdo'], ['gambas', 'sepia']],
+    texto: 'Ternera por solomillo de cerdo',
+    alimentos: { 'ternera-cruda': 'solomillo-cerdo' },
+    nombres: [['Ternera magra', 'Solomillo de cerdo']],
   },
   4: { texto: 'Vuelta al menú base', alimentos: {}, nombres: [] },
 }

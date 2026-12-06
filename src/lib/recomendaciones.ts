@@ -77,9 +77,14 @@ export interface Gustos {
   noMeGusta: string[]
   /** Recomendar solo platos de 15 min o menos */
   cocinarPoco: boolean
+  /** No recomendar pescado que haya que cocinar (se mantienen latas, gambas cocidas y el rebozado de freidora) */
+  pocoPescado: boolean
 }
 
-export const GUSTOS_POR_DEFECTO: Gustos = { noMeGusta: ['coliflor'], cocinarPoco: true }
+/** Pescado que hay que cocinar */
+export const PESCADO_FRESCO = ['salmon', 'salmon-crudo', 'trucha', 'merluza', 'bacalao', 'dorada', 'lubina', 'atun-fresco', 'sepia', 'pulpo', 'mejillones']
+
+export const GUSTOS_POR_DEFECTO: Gustos = { noMeGusta: ['coliflor'], cocinarPoco: true, pocoPescado: true }
 export const MINUTOS_COCINAR_POCO = 15
 
 /**
@@ -87,7 +92,7 @@ export const MINUTOS_COCINAR_POCO = 15
  * deja solo los rápidos (si en una comida quedan menos de 6, se mantienen todos los de esa comida).
  */
 export function filtrarPlatos(platos: Plato[], gustos: Gustos): Plato[] {
-  const fuera = new Set(gustos.noMeGusta)
+  const fuera = new Set([...gustos.noMeGusta, ...(gustos.pocoPescado ? PESCADO_FRESCO : [])])
   const validos = platos.filter((p) => !p.items.some((i) => fuera.has(i.alimento)))
   if (!gustos.cocinarPoco) return validos
   return (['desayuno', 'comida', 'cena', 'snack'] as Comida[]).flatMap((c) => {
