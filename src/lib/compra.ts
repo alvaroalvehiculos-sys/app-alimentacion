@@ -129,7 +129,7 @@ export const FORMATOS: Record<string, Formato> = {
 
 /** Cosas que duran meses: se compra un envase y listo */
 const DESPENSA: Record<string, string> = {
-  'aceite-oliva': 'una botella', whey: 'un bote (te dura semanas)', nueces: 'una bolsa', chia: 'una bolsa', 'mantequilla-cacahuete': 'un bote',
+  'aceite-oliva': 'una botella', whey: 'un bote de 1,8 kg (58 cazos)', nueces: 'una bolsa', chia: 'una bolsa', 'mantequilla-cacahuete': 'un bote',
   'chocolate-85': 'una tableta', 'salsa-soja': 'una botella', 'harina-trigo': 'un paquete', azucar: 'un paquete', 'crema-arroz': 'un bote',
 }
 
@@ -155,6 +155,7 @@ export function detalleCompra(l: LineaCompra): string {
   const a = l.alimento
   if (a.id === 'huevo') return `necesitas ${Math.ceil(l.gramos / 60 - 0.01)}`
   if (a.id === 'clara') return `necesitas unas ${Math.round(l.gramos / 33)} claras`
+  if (a.id === 'whey') return `aquí gastas ${peso(l.gramos)} (unos ${Math.round(l.gramos / 31)} cazos); si te queda bote, no hace falta`
   if (DESPENSA[a.id]) return `gastas ${peso(l.gramos)}; si tienes en casa, no hace falta`
   const fo = FORMATOS[a.id]
   if (!fo) {

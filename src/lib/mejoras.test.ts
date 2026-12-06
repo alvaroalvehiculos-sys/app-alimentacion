@@ -303,3 +303,18 @@ describe('estimar un plato casero por el nombre', () => {
     expect(kcal).toBeLessThan(400)
   })
 })
+
+describe('batata hecha para la semana', () => {
+  it('los platos con batata explican la tanda al horno y que se congela', async () => {
+    const { recetaDe } = await import('../data/recetas')
+    const { PLATOS } = await import('../data/platos')
+    const c = cat
+    const con = PLATOS.find((p) => p.id === 'n-batata-cottage-picada')!
+    const r = recetaDe(con, con.items, c)
+    expect(r.tanda).toMatch(/200 °C/)
+    expect(r.tanda).toMatch(/congelan/)
+    expect(r.pasos[0]).toMatch(/asaste al horno/)
+    const sin = PLATOS.find((p) => !p.items.some((i) => i.alimento === 'boniato'))!
+    expect(recetaDe(sin, sin.items, c).tanda).toBeUndefined()
+  })
+})

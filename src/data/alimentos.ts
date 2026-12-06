@@ -118,7 +118,7 @@ export const ALIMENTOS: Alimento[] = [
   a(L, 'yogur-proteinas', 'Yogur alto en proteínas', 58, 10, 4, 0.2, 0, '1 yogur', 120, 'u'),
   a(L, 'yogur-sin-lactosa', 'Yogur natural sin lactosa', 55, 4, 4.5, 2.5, 0, '1 yogur', 125, 'du'),
   a(L, 'yogur-sabores', 'Yogur de sabores azucarado', 90, 3.2, 14, 2, 0, '1 yogur', 125, 'hu'),
-  a(L, 'whey', 'Proteína whey aislada (polvo)', 370, 86, 3, 1.5, 0, '1 cazo', 30, 'd'),
+  a(L, 'whey', 'Proteína whey isolate (polvo, Prozis)', 370, 86, 3, 1.5, 0, '1 cazo', 30, 'd'),
   a(L, 'proteina-vegetal', 'Proteína vegetal de guisante (polvo)', 375, 78, 5, 6, 2, '1 cazo', 30, 'd'),
 
   // ── Cereales y tubérculos ──────────────────────────────────────────

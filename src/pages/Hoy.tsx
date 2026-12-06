@@ -570,6 +570,9 @@ function HojaReceta({ rec, mapa, onCerrar }: { rec: PlatoEscalado; mapa: Map<str
           </li>
         ))}
       </ol>
+      {receta.tanda && (
+        <p className="mt-4 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-100"><b>Batatas hechas para toda la semana:</b> {receta.tanda}</p>
+      )}
       {receta.truco && (
         <p className="mt-4 rounded-xl bg-amber-100 p-3 text-sm text-amber-900 dark:bg-amber-950/70 dark:text-amber-100"><b>Para darle sabor:</b> {receta.truco}</p>
       )}

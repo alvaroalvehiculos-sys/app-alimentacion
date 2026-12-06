@@ -6,6 +6,8 @@ export interface Receta {
   pasos: string[]
   /** Idea para darle sabor sin complicarse */
   truco?: string
+  /** Cómo dejarlo hecho para varios días */
+  tanda?: string
   /** Cómo llevárselo en táper */
   llevar?: string
 }
@@ -69,7 +71,7 @@ const METODO: Record<string, (g: number, c: Ctx) => string> = {
   merluza: (g) => `Merluza (${g} g en crudo): ponla en un plato con sal y un chorrito de limón, tápala con otro plato y al microondas 4 min. Está cuando se ve blanca y se separa en láminas.`,
   bacalao: (g) => `Bacalao (${g} g en crudo): en un plato con un chorrito de limón, tapado con otro plato, 4 min al microondas.`,
   'atun-natural': (g) => `Atún (${uds(g, 56)} ${uds(g, 56) === 1 ? 'lata' : 'latas'}): abre la lata y aprieta la tapa contra el atún sobre el fregadero para que suelte toda el agua.`,
-  boniato: (g) => `Batata (${g} g ya hecha, es una batata ${g > 220 ? 'grande' : g > 140 ? 'mediana' : 'pequeña'}): lávala bajo el grifo, sin pelar. Pínchala 5 o 6 veces con un tenedor y al microondas a máxima potencia 4 min; dale la vuelta y 3–4 min más. Está cuando el tenedor entra sin hacer fuerza. Ábrela por la mitad; la carne se come con cuchara.`,
+  boniato: (g) => `Batata (${g} g ya hecha, es una batata ${g > 220 ? 'grande' : g > 140 ? 'mediana' : 'pequeña'}): si tienes de las que asaste al horno para la semana, coge una y caliéntala 1–2 min al microondas (3–4 min si sale del congelador). Si no tienes hecha, plan rápido: lávala bajo el grifo, sin pelar. Pínchala 5 o 6 veces con un tenedor y al microondas a máxima potencia 4 min; dale la vuelta y 3–4 min más. Está cuando el tenedor entra sin hacer fuerza. Ábrela por la mitad; la carne se come con cuchara.`,
   patata: (g) => `Patata (${g} g, ${g > 230 ? 'dos medianas' : 'una mediana tirando a grande'}): lávala, pínchala 5 o 6 veces con un tenedor y al microondas a máxima potencia 6–7 min, con vuelta a mitad. Está cuando el tenedor entra sin esfuerzo. Córtala en trozos y échale sal. (Si la prefieres crujiente: en dados, a la freidora de aire 15–18 min a 200 °C con sal y pimentón.)`,
   'arroz-blanco': vasito('Arroz'),
   'arroz-basmati': vasito('Arroz'),
@@ -153,7 +155,7 @@ const TRUCOS: [alimentos: string[], ideas: string[]][] = [
 const A_MANO: Record<string, Receta> = {
   'n-batata-cottage-picada': {
     pasos: [
-      'Batata (una mediana): lávala bajo el grifo, sin pelar. Pínchala 5 o 6 veces con un tenedor y al microondas a máxima potencia 4 min; dale la vuelta y 3–4 min más. Está cuando el tenedor entra sin hacer fuerza.',
+      'Batata (una mediana): si tienes de las que asaste al horno para la semana, coge una y caliéntala 1–2 min al microondas (3–4 min si sale del congelador). Si no tienes hecha, plan rápido: lávala bajo el grifo, sin pelar. Pínchala 5 o 6 veces con un tenedor y al microondas a máxima potencia 4 min; dale la vuelta y 3–4 min más. Está cuando el tenedor entra sin hacer fuerza.',
       'Mientras: sartén a fuego fuerte, sin aceite. Echa la carne picada con sal, pimienta y una cucharadita de pimentón dulce, y deshazla con una cuchara de madera. 6–8 min, hasta que no quede nada rosa y empiece a dorarse.',
       'Abre la batata a lo largo sin llegar a partirla del todo y aplasta un poco el interior con el tenedor.',
       'Rellénala con la carne y pon el cottage encima, frío, tal cual sale de la tarrina (media tarrina son unos 100 g).',
@@ -174,7 +176,7 @@ const A_MANO: Record<string, Receta> = {
 }
 A_MANO['n-pollo-curry-batata'] = {
   pasos: [
-    'Batata: lávala, pínchala 5 o 6 veces con un tenedor y al microondas a máxima potencia 4 min; vuelta y 3–4 min más, hasta que el tenedor entre sin fuerza.',
+    'Batata: si tienes de las que asaste al horno para la semana, caliéntala 1–2 min al microondas. Si no: lávala, pínchala 5 o 6 veces con un tenedor y al microondas a máxima potencia 4 min; vuelta y 3–4 min más, hasta que el tenedor entre sin fuerza.',
     'Pollo: en tiras del grosor de un dedo, con sal. Sartén a fuego fuerte bien caliente; 3 min sin moverlo, vuelta y 3 min más.',
     'Baja a fuego bajo. Añade una cucharadita de curry en polvo, media de pimentón dulce y la nata (2 cucharadas soperas). Remueve 2 min.',
     'Echa las espinacas a la misma sartén y remueve 1 min, hasta que bajen. Sirve con la batata abierta por la mitad.',
@@ -184,7 +186,7 @@ A_MANO['n-pollo-curry-batata'] = {
 }
 A_MANO['plan-3-comida'] = {
   pasos: [
-    'Patata y batata: lávalas, pínchalas 5 o 6 veces con un tenedor y al microondas juntas a máxima potencia 8–9 min, con vuelta a mitad. Están cuando el tenedor entra sin fuerza.',
+    'Patata y batata (si tienes batata ya asada de la semana, mete solo la patata 5–6 min y calienta la batata 1–2 min): lávalas, pínchalas 5 o 6 veces con un tenedor y al microondas juntas a máxima potencia 8–9 min, con vuelta a mitad. Están cuando el tenedor entra sin fuerza.',
     'Zanahoria: pelada y en rodajas finas, en un bol con una cucharada de agua, tapado, 3 min al microondas.',
     'Pollo: en tiras del grosor de un dedo, con sal. Sartén a fuego fuerte bien caliente; 3 min sin moverlo, vuelta y 3 min más, hasta que esté blanco por dentro.',
     'Baja a fuego bajo. Añade una cucharadita de curry en polvo, media de pimentón dulce y la nata (2 cucharadas soperas). Remueve 2 min y sírvelo encima de la patata y la batata troceadas.',
@@ -209,8 +211,17 @@ A_MANO['plan-6-desayuno'] = TORTITAS
 const ENSALADA = new Set(['lechuga', 'rucula', 'pepino'])
 const lista = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join('; ')}; y ${xs.at(-1)}` : xs[0] ?? '')
 
-/** Receta de un plato: la escrita a mano si la hay; si no, se monta paso a paso con el método de cada ingrediente */
+export const TANDA_BATATA =
+  'Horno a 200 °C (calor arriba y abajo). Lava 5 o 6 batatas medianas, sin pelar, y pínchalas con un tenedor. Ponlas en la bandeja sobre papel de horno y déjalas 45–60 min: están cuando el tenedor entra sin hacer fuerza. Deja que se enfríen. En un táper en la nevera aguantan 4–5 días. También se congelan bien: cada una en su bolsa, hasta 3 meses; para comerla, pásala a la nevera la noche antes o directa al microondas 3–4 min.'
+
+/** Receta de un plato, con el aviso de dejar batata hecha para la semana si el plato la lleva */
 export function recetaDe(plato: Plato, items: ItemPlato[], cat: Catalogo): Receta {
+  const r = recetaBase(plato, items, cat)
+  return items.some((i) => i.alimento === 'boniato') ? { ...r, tanda: TANDA_BATATA } : r
+}
+
+/** La escrita a mano si la hay; si no, se monta paso a paso con el método de cada ingrediente */
+function recetaBase(plato: Plato, items: ItemPlato[], cat: Catalogo): Receta {
   const clave = plato.id.startsWith('plan-') ? plato.id.replace(/-s\d+$/, '') : plato.id
   if (A_MANO[clave]) return A_MANO[clave]
 
