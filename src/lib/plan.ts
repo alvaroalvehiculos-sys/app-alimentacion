@@ -40,6 +40,22 @@ export function platoFijo(plato: Plato, cat: Catalogo): PlatoEscalado {
   return { plato, items: plato.items, macros: macrosItems(plato.items, cat), factor: 1, puedeHinchar: platoPuedeHinchar(plato, cat) }
 }
 
+/**
+ * El plato del plan, encogido para dejar sitio a `kcalFuera` calorías de algo que has añadido tú.
+ * Todas las cantidades bajan en la misma proporción (como mucho hasta el 60 %).
+ */
+export function platoReducido(plato: Plato, cat: Catalogo, kcalFuera: number): PlatoEscalado {
+  const fijo = platoFijo(plato, cat)
+  const f = fijo.macros.kcal > 0 ? Math.max(0.6, 1 - kcalFuera / fijo.macros.kcal) : 1
+  if (f >= 0.97) return fijo
+  const items = plato.items.map((i) => {
+    const a = cat.get(i.alimento)
+    const u = a?.unidad ? a.racion.gramos : 5
+    return { alimento: i.alimento, gramos: Math.max(u, Math.round((i.gramos * f) / u) * u) }
+  })
+  return { ...fijo, items, macros: macrosItems(items, cat), factor: f }
+}
+
 /** Platos del recomendador que encajan con el plan: sin pan, pasta ni nada que pueda hinchar */
 export function platosCompatibles(cat: Catalogo, platos: Plato[] = PLATOS): Plato[] {
   return platos.filter((p) => !platoPuedeHinchar(p, cat) && !p.items.some((i) => FUERA_DEL_PLAN.has(i.alimento)))

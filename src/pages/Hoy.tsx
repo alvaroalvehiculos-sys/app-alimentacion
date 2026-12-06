@@ -5,6 +5,7 @@ import { Anillo, avisar, Barra, fmt, Hoja, Ingredientes, MacrosLinea, Peso } fro
 import { CONSEJOS } from '../data/consejos'
 import { guardarCopia, posponerAviso } from '../copia'
 import { actualizarDia, apuntar, apuntarVarios, copiarRegistros, db } from '../db'
+import { quitarExtras, useExtras, type Extra } from '../extras'
 import { PLAN } from '../data/plan'
 import { PLATOS } from '../data/platos'
 import { recetaDe } from '../data/recetas'
@@ -17,7 +18,7 @@ import {
   avisoProteina, COMIDAS_FUERA, escalarPlato, filtrarPlatos, hinchazonReciente, metaCena, metaComida, metaRestante, PROTEINA_EN_RUTA,
   type MetaCena, type PlatoEscalado,
 } from '../lib/recomendaciones'
-import { diaDePlan, HORARIO_AYUNO, objetivosDeFecha, opcionesDeComida, platoFijo, platosCompatibles } from '../lib/plan'
+import { diaDePlan, HORARIO_AYUNO, objetivosDeFecha, opcionesDeComida, platoFijo, platoReducido, platosCompatibles } from '../lib/plan'
 import { COMIDAS, NOMBRE_COMIDA, type Alimento, type Comida, type Dia, type Perfil, type Registro } from '../types'
 
 interface Tarjeta {
@@ -82,6 +83,8 @@ export default function Hoy(props: {
   const HORA_LIMITE: Record<Comida, number> = { desayuno: 13, comida: 18, snack: 21, cena: 24 }
   const pendientes = COMIDAS.filter((c) => porComida(c).length === 0 && hora < HORA_LIMITE[c])
   const protCorta = esHoy ? avisoProteina(hora, total.prot, obj.prot) : null
+  // Productos que añadiste tú a la lista de la compra para este día
+  const extras = useExtras().filter((e) => e.fecha === fecha && e.alimento && e.comida && mapa.has(e.alimento))
 
   return (
     <div className="space-y-3">
@@ -215,13 +218,17 @@ export default function Hoy(props: {
         const opciones = opcionesDeComida(c, fecha, mapa, { menu, evitar, platos, compatibles })
         const indice = opciones.length ? (dia?.opcion?.[c] ?? 0) % opciones.length : 0
         const restante = fuera ? metaRestante(c, obj, total, pendientes) : null
-        const meta = restante ?? (c === 'cena' ? cena : metaComida(c, obj))
+        const tuyos = extras.filter((e) => e.comida === c)
+        const sitio = totalRegistros(tuyos.map((e) => ({ gramos: e.gramos ?? 0, por100: mapa.get(e.alimento!)! })))
+        const normal = restante ?? (c === 'cena' ? cena : metaComida(c, obj))
+        // El plato recomendado se encoge para dejar sitio a lo que has añadido tú
+        const meta = tuyos.length ? { ...normal, kcal: Math.max(normal.kcal * 0.5, normal.kcal - sitio.kcal), prot: Math.max(normal.prot * 0.5, normal.prot - sitio.prot) } : normal
         const tarjetas: Tarjeta[] = opciones.map((plato, i) => {
           const delPlan = !!menu && i === 0
           // Comiendo fuera, también el plato del plan se ajusta a lo que queda del día
           const fijo = delPlan && !restante?.ajuste
           return {
-            rec: fijo ? platoFijo(plato, mapa) : escalarPlato(plato, meta, mapa),
+            rec: fijo ? (tuyos.length ? platoReducido(plato, mapa, sitio.kcal) : platoFijo(plato, mapa)) : escalarPlato(plato, meta, mapa),
             titulo: delPlan ? PLAN.nombre : menu ? 'Alternativa compatible' : 'Recomendación',
             reajuste: !restante && c === 'cena' && cena.reajustada && !delPlan ? cena.extraProt : 0,
             ajusteFuera: restante?.ajuste ?? 0,
@@ -235,6 +242,7 @@ export default function Hoy(props: {
             dia={dia}
             registros={porComida(c)}
             deAyer={deAyer.filter((r) => r.comida === c)}
+            extras={tuyos}
             mapa={mapa}
             tarjetas={tarjetas}
             indice={indice}
@@ -271,6 +279,7 @@ function BloqueComida(props: {
   dia: Dia | undefined
   registros: Registro[]
   deAyer: Registro[]
+  extras: Extra[]
   mapa: Map<string, Alimento>
   tarjetas: Tarjeta[]
   indice: number
@@ -411,6 +420,35 @@ function BloqueComida(props: {
             </div>
           ))}
         </div>
+      )}
+
+      {props.extras.length > 0 && (
+        <ul className="mt-2 space-y-1.5">
+          {props.extras.map((e) => {
+            const a = mapa.get(e.alimento!)!
+            const m = macrosDe(a, e.gramos ?? 0)
+            return (
+              <li key={e.id} className="flex items-center gap-2 rounded-xl bg-violet-50 p-2 pl-3 dark:bg-violet-950/30">
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[11px] font-semibold uppercase tracking-wide text-violet-700 dark:text-violet-300">De tu lista de la compra</span>
+                  <span className="block text-sm font-medium leading-snug">{a.nombre}</span>
+                  <span className="tenue block tabular-nums text-xs">{e.gramos} g · {fmt(m.kcal)} kcal · P {fmt(m.prot)} g</span>
+                </span>
+                <button className="tenue min-h-11 w-8 text-lg" onClick={() => quitarExtras([e.id])} aria-label={`Quitar ${a.nombre} del menú`}>✕</button>
+                <button
+                  className="btn-primario"
+                  onClick={async () => {
+                    await apuntar(fecha, comida, a, e.gramos ?? 0)
+                    await quitarExtras([e.id])
+                    avisar(`${a.nombre}: apuntado`)
+                  }}
+                >
+                  ✓ Comido
+                </button>
+              </li>
+            )
+          })}
+        </ul>
       )}
 
       {hayApuntes && (

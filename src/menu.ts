@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { PLATOS } from './data/platos'
 import { db } from './db'
+import { useExtras } from './extras'
 import { useCatalogo, useGustos, useModoObjetivos, usePlanActivo } from './hooks'
 import { diaDePlan, objetivosDeFecha, opcionesDeComida, platosCompatibles } from './lib/plan'
 import { escalarPlato, filtrarPlatos, metaComida } from './lib/recomendaciones'
@@ -12,7 +13,8 @@ export interface MenuDia {
   /** Motivo si es día libre del plan */
   libre: string | null
   delPlan: boolean
-  comidas: { nombre: string; items: ItemPlato[] }[]
+  /** `extra`: producto que has añadido tú desde la lista de la compra */
+  comidas: { nombre: string; items: ItemPlato[]; extra?: boolean }[]
 }
 
 /** Para cada fecha, el plato que saldría en «Hoy» en cada comida (o el que ya se haya elegido deslizando) */
@@ -24,11 +26,17 @@ export function useMenuDias(perfil: Perfil, fechas: string[]): MenuDia[] {
   const desde = fechas[0]
   const hasta = fechas.at(-1)!
   const dias = useLiveQuery(() => db.dias.where('fecha').between(desde, hasta, true, true).toArray(), [desde, hasta]) ?? []
+  const extras = useExtras()
   const platos = useMemo(() => filtrarPlatos(PLATOS, gustos), [gustos])
   const compatibles = useMemo(() => platosCompatibles(mapa, platos), [mapa, platos])
   return useMemo(() => fechas.map((fecha) => {
     const plan = planActivo ? diaDePlan(fecha) : null
-    if (plan?.tipo === 'libre') return { fecha, libre: plan.motivo, delPlan: false, comidas: [] }
+    const tuyos = extras.filter((e) => e.fecha === fecha && e.alimento && e.comida).map((e) => ({
+      nombre: `${NOMBRE_COMIDA[e.comida!]}: + ${mapa.get(e.alimento!)?.nombre ?? e.alimento} (añadido por ti)`,
+      items: [{ alimento: e.alimento!, gramos: e.gramos ?? 0 }],
+      extra: true,
+    }))
+    if (plan?.tipo === 'libre') return { fecha, libre: plan.motivo, delPlan: false, comidas: tuyos }
     const m = plan?.tipo === 'menu' ? plan : null
     const dia = dias.find((d) => d.fecha === fecha)
     const obj = objetivosDeFecha(perfil, fecha, dia?.entreno, mapa, planActivo, modo)
@@ -39,7 +47,7 @@ export function useMenuDias(perfil: Perfil, fechas: string[]): MenuDia[] {
       const items = m && i === 0 ? ops[i].items : escalarPlato(ops[i], metaComida(c, obj), mapa).items
       return [{ nombre: `${NOMBRE_COMIDA[c]}: ${ops[i].nombre}`, items }]
     })
-    return { fecha, libre: null, delPlan: !!m, comidas }
+    return { fecha, libre: null, delPlan: !!m, comidas: [...comidas, ...tuyos] }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [desde, hasta, dias, planActivo, modo, perfil, mapa, platos, compatibles])
+  }), [desde, hasta, dias, planActivo, modo, perfil, mapa, platos, compatibles, extras])
 }

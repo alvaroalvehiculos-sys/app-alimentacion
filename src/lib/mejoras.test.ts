@@ -245,3 +245,19 @@ describe('comer fuera y proteína por la tarde', () => {
     expect(avisoProteina(22, 125, 164)).toBeNull()
   })
 })
+
+import { platoFijo, platoReducido } from './plan'
+
+describe('hacer sitio a un producto añadido', () => {
+  it('el plato del plan se encoge, nunca crece, y como mucho hasta el 60 %', () => {
+    const lunes = diaDePlan('2026-12-07')
+    if (lunes?.tipo !== 'menu') throw new Error('debería ser menú')
+    const entero = platoFijo(lunes.platos.cena, cat).macros.kcal
+    const con = platoReducido(lunes.platos.cena, cat, 128).macros.kcal
+    expect(con).toBeLessThan(entero)
+    expect(con + 128).toBeGreaterThan(entero * 0.93)
+    expect(con + 128).toBeLessThan(entero * 1.07)
+    expect(platoReducido(lunes.platos.cena, cat, 5000).macros.kcal).toBeGreaterThan(entero * 0.55)
+    expect(platoReducido(lunes.platos.cena, cat, 5).items).toEqual(lunes.platos.cena.items)
+  })
+})
