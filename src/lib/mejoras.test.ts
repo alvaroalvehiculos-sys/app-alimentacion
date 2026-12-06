@@ -126,7 +126,7 @@ describe('recetas', () => {
     for (const p of [...PLATOS, ...plan]) {
       const r = recetaDe(p, p.items, cat)
       expect(r.pasos.length, p.nombre).toBeGreaterThan(0)
-      expect(r.pasos.length, p.nombre).toBeLessThanOrEqual(6)
+      expect(r.pasos.length, p.nombre).toBeLessThanOrEqual(8)
       if (!p.items.some((i) => i.alimento === 'cebolla')) expect(JSON.stringify(r), p.nombre).not.toMatch(/\bajo\b|cebolla\b/i)
     }
   })
@@ -135,6 +135,13 @@ describe('recetas', () => {
     if (jueves?.tipo !== 'menu') throw new Error('debería ser menú')
     expect(jueves.platos.cena.nombre).toContain('Batata rellena')
     expect(recetaDe(jueves.platos.cena, jueves.platos.cena.items, cat).pasos[0]).toMatch(/microondas/)
+    // nada de «mezcla con el líquido»: el bol de queso batido dice qué, cuánto y que la avena va sin cocer
+    const bol = PLATOS.find((p) => p.id === 'd-queso-batido')!
+    const pasos = recetaDe(bol, bol.items, cat).pasos.join(' ')
+    expect(pasos).toMatch(/Echa 300 g de queso fresco batido 0 % en un bol/)
+    expect(pasos).toMatch(/40 g de copos de avena \(4 cucharadas soperas\)/)
+    expect(pasos).toMatch(/sin cocer/)
+    for (const p of PLATOS) expect(recetaDe(p, p.items, cat).pasos.join(' '), p.nombre).not.toMatch(/el líquido|undefined|NaN/)
     const curry = diaDePlan('2026-12-23')
     if (curry?.tipo !== 'menu') throw new Error('debería ser menú')
     expect(recetaDe(curry.platos.comida, curry.platos.comida.items, cat).pasos.join(' ')).toMatch(/curry/)
