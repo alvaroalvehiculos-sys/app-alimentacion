@@ -44,12 +44,126 @@ const peso = (g: number) => {
   return r >= 1000 ? `${(r / 1000).toLocaleString('es-ES', { maximumFractionDigits: 2 })} kg` : `${r} g`
 }
 
-/** «6 ud.», «450 g», «1,2 kg»… y, si el plato va en cocinado, lo que supone en crudo */
+/**
+ * Cómo se vende cada cosa en el súper: envase habitual y lo que trae (aprox.).
+ * `pieza`: se compra por piezas sueltas (fruta, verdura); `g` es lo que pesa una.
+ */
+interface Formato {
+  uno: string
+  varios: string
+  g: number
+  nota?: string
+}
+const f = (uno: string, varios: string, g: number, nota?: string): Formato => ({ uno, varios, g, nota })
+const BRICK = f('brick de 1 L', 'bricks de 1 L', 1030, 'también en pack de 6')
+const VASITO = (que: string) => f(`vasito de ${que} (125 g)`, `vasitos de ${que} (125 g)`, 125, 'suelen venir de 2 en 2')
+const BANDEJA = (g: number) => f(`bandeja de unos ${g} g`, `bandejas de unos ${g} g`, g)
+
+export const FORMATOS: Record<string, Formato> = {
+  'leche-sin-lactosa': BRICK, 'leche-semi': BRICK, 'leche-entera': BRICK,
+  'bebida-soja': BRICK, 'bebida-avena': BRICK, 'bebida-almendra': BRICK,
+  kefir: f('botella de 500 g', 'botellas de 500 g', 500),
+  clara: f('brick de claras de 500 g', 'bricks de claras de 500 g', 500, 'un brick trae unas 15 claras'),
+  'yogur-griego-proteico': f('tarrina de 200 g', 'tarrinas de 200 g', 200),
+  'yogur-griego-0': f('yogur de 150 g', 'yogures de 150 g', 150),
+  'yogur-griego': f('yogur de 125 g', 'yogures de 125 g', 125, 'pack de 4 o de 6'),
+  'yogur-proteinas': f('yogur proteico de 120 g', 'yogures proteicos de 120 g', 120, 'pack de 4'),
+  skyr: f('tarrina de 150 g', 'tarrinas de 150 g', 150),
+  'queso-batido': f('tarrina de 500 g', 'tarrinas de 500 g', 500),
+  cottage: f('tarrina de 200 g', 'tarrinas de 200 g', 200),
+  'cottage-sin-lactosa': f('tarrina de 200 g', 'tarrinas de 200 g', 200),
+  requeson: f('tarrina de 250 g', 'tarrinas de 250 g', 250),
+  'nata-sin-lactosa': f('brick pequeño de 200 ml', 'bricks pequeños de 200 ml', 200),
+  'batido-proteico': f('botella', 'botellas', 330),
+  'atun-natural': f('lata', 'latas', 56, 'pack de 3 o de 6'),
+  'atun-aceite': f('lata', 'latas', 56, 'pack de 3 o de 6'),
+  'sardinas-lata': f('lata', 'latas', 85),
+  'pollo-crudo': BANDEJA(500), 'pavo-crudo': BANDEJA(400), 'ternera-cruda': BANDEJA(300), 'lomo-crudo': BANDEJA(400),
+  'carne-picada': BANDEJA(500), 'solomillo-cerdo': f('solomillo (unos 450 g)', 'solomillos (unos 450 g)', 450),
+  'salmon-crudo': f('lomo de salmón (unos 150 g)', 'lomos de salmón (unos 150 g)', 150),
+  'pollo-asado': f('medio pollo asado', 'medios pollos asados', 300, 'medio pollo da unos 300 g de carne'),
+  'merluza-rebozada': f('bolsa congelada (unos 400 g)', 'bolsas congeladas (unos 400 g)', 400),
+  gambas: f('bolsa congelada de 400 g', 'bolsas congeladas de 400 g', 400),
+  'pavo-lonchas': f('sobre de unos 150 g', 'sobres de unos 150 g', 150),
+  'jamon-cocido': f('sobre de unos 150 g', 'sobres de unos 150 g', 150),
+  'jamon-serrano': f('sobre de unos 100 g', 'sobres de unos 100 g', 100),
+  'arroz-blanco': VASITO('arroz'), 'arroz-basmati': VASITO('arroz'), 'arroz-integral': VASITO('arroz integral'), quinoa: VASITO('quinoa'),
+  'arroz-basmati-crudo': f('paquete de 1 kg', 'paquetes de 1 kg', 1000), 'arroz-crudo': f('paquete de 1 kg', 'paquetes de 1 kg', 1000),
+  'quinoa-cruda': f('paquete de 500 g', 'paquetes de 500 g', 500),
+  'pasta-cruda': f('paquete de 500 g', 'paquetes de 500 g', 500),
+  avena: f('paquete de 500 g', 'paquetes de 500 g', 500),
+  'tortitas-arroz': f('paquete (unas 12 tortitas)', 'paquetes (unas 12 tortitas)', 110),
+  'tortitas-maiz': f('paquete (unas 12 tortitas)', 'paquetes (unas 12 tortitas)', 110),
+  'tortillas-maiz': f('paquete de 8 tortillas', 'paquetes de 8 tortillas', 200),
+  'pan-masa-madre': f('barra o hogaza', 'barras u hogazas', 400),
+  patata: f('patata mediana', 'patatas medianas', 170, 'o una malla'),
+  boniato: f('batata mediana', 'batatas medianas', 220),
+  tomate: f('tomate', 'tomates', 150),
+  calabacin: f('calabacín', 'calabacines', 300),
+  zanahoria: f('zanahoria', 'zanahorias', 80, 'o una bolsa'),
+  'pimiento-rojo': f('pimiento rojo', 'pimientos rojos', 180),
+  pepino: f('pepino', 'pepinos', 200),
+  aguacate: f('aguacate', 'aguacates', 120),
+  berenjena: f('berenjena', 'berenjenas', 300),
+  lechuga: f('bolsa de ensalada', 'bolsas de ensalada', 150),
+  rucula: f('bolsa de rúcula o canónigos', 'bolsas de rúcula o canónigos', 100),
+  espinacas: f('bolsa de espinacas de 300 g', 'bolsas de espinacas de 300 g', 300),
+  esparragos: f('manojo de trigueros', 'manojos de trigueros', 250),
+  'judias-verdes': f('bote de judías verdes', 'botes de judías verdes', 350),
+  champinones: f('bandeja de champiñones', 'bandejas de champiñones', 250),
+  'tomate-triturado': f('bote de 400 g', 'botes de 400 g', 400),
+  'tomate-frito': f('brick de 350 g', 'bricks de 350 g', 350),
+  lentejas: f('bote de lentejas cocidas', 'botes de lentejas cocidas', 400),
+  garbanzos: f('bote de garbanzos cocidos', 'botes de garbanzos cocidos', 400),
+  alubias: f('bote de alubias cocidas', 'botes de alubias cocidas', 400),
+  platano: f('plátano', 'plátanos', 120),
+  kiwi: f('kiwi', 'kiwis', 75),
+  naranja: f('naranja', 'naranjas', 180),
+  mandarina: f('mandarina', 'mandarinas', 70),
+  fresas: f('tarrina de fresas de 500 g', 'tarrinas de fresas de 500 g', 500),
+  arandanos: f('tarrina de arándanos (unos 250 g)', 'tarrinas de arándanos (unos 250 g)', 250),
+  pina: f('piña (o bote en su jugo)', 'piñas (o botes en su jugo)', 600),
+  'masa-empanada': f('lámina de masa', 'láminas de masa', 250),
+  caldo: BRICK,
+}
+
+/** Cosas que duran meses: se compra un envase y listo */
+const DESPENSA: Record<string, string> = {
+  'aceite-oliva': 'una botella', whey: 'un bote', nueces: 'una bolsa', chia: 'una bolsa', 'mantequilla-cacahuete': 'un bote',
+  'chocolate-85': 'una tableta', 'salsa-soja': 'una botella', 'harina-trigo': 'un paquete', azucar: 'un paquete', 'crema-arroz': 'un bote',
+}
+
+/** Lo que hay que coger en el súper: «1 brick de 1 L», «2 bandejas de unos 500 g», «media docena de huevos»… */
 export function cantidadCompra(l: LineaCompra): string {
   const a = l.alimento
+  if (a.id === 'huevo') {
+    const n = Math.ceil(l.gramos / 60 - 0.01)
+    return n <= 6 ? 'media docena de huevos' : n <= 12 ? 'una docena de huevos' : `${Math.ceil(n / 12)} docenas de huevos`
+  }
+  if (DESPENSA[a.id]) return DESPENSA[a.id]
+  const fo = FORMATOS[a.id]
+  if (fo) {
+    const n = Math.max(1, Math.ceil(l.gramos / fo.g - 0.05))
+    return `${n} ${n === 1 ? fo.uno : fo.varios}`
+  }
   if (a.unidad) return `${Math.ceil(l.gramos / a.racion.gramos - 0.01)} ud.`
-  const f = A_CRUDO[a.id]
-  return f ? `${peso(l.gramos)} ya cocinado (≈ ${peso(l.gramos * f)} en crudo)` : peso(l.gramos)
+  return peso(l.gramos)
+}
+
+/** Letra pequeña: lo que de verdad vas a gastar, para que sepas si te sobra */
+export function detalleCompra(l: LineaCompra): string {
+  const a = l.alimento
+  if (a.id === 'huevo') return `necesitas ${Math.ceil(l.gramos / 60 - 0.01)}`
+  if (a.id === 'clara') return `necesitas unas ${Math.round(l.gramos / 33)} claras`
+  if (DESPENSA[a.id]) return `gastas ${peso(l.gramos)}; si tienes en casa, no hace falta`
+  const fo = FORMATOS[a.id]
+  if (!fo) {
+    const crudo = A_CRUDO[a.id]
+    return crudo ? `ya cocinado; ≈ ${peso(l.gramos * crudo)} en crudo` : ''
+  }
+  const liquido = fo === BRICK || a.id === 'nata-sin-lactosa'
+  const gasto = liquido ? `${Math.ceil(l.gramos / 50) * 50} ml` : peso(l.gramos)
+  return [`necesitas ${gasto}`, fo.nota].filter(Boolean).join(' · ')
 }
 
 /** Días para los que se compra: lo que queda de esta semana (desde hoy) o la semana que viene entera, de lunes a domingo */

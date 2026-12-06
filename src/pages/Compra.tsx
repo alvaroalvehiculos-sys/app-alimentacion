@@ -5,7 +5,7 @@ import { PLAN } from '../data/plan'
 import { db } from '../db'
 import { anadirExtras, quitarExtras, useExtras } from '../extras'
 import { useCatalogo } from '../hooks'
-import { cantidadCompra, diasDeCompra, listaCompra, textoCompra } from '../lib/compra'
+import { cantidadCompra, detalleCompra, diasDeCompra, listaCompra, textoCompra } from '../lib/compra'
 import { aFecha, fechaCorta } from '../lib/fechas'
 import { useMenuDias } from '../menu'
 import { COMIDAS, NOMBRE_COMIDA, type Alimento, type Categoria, type Comida, type Perfil } from '../types'
@@ -144,7 +144,10 @@ export default function Compra({ perfil, hoy }: { perfil: Perfil; hoy: string })
                             {l.veces} {l.veces === 1 ? 'comida' : 'comidas'}{idsTuyos.has(l.alimento.id) && ' · añadido por ti'}
                           </span>
                         </span>
-                        <span className={`max-w-[45%] text-right text-sm tabular-nums ${hecho ? 'tenue' : 'font-semibold'}`}>{cantidadCompra(l)}</span>
+                        <span className={`max-w-[50%] text-right text-sm leading-snug ${hecho ? 'tenue' : 'font-semibold'}`}>
+                          {cantidadCompra(l)}
+                          <span className="tenue block text-[11px] font-normal leading-tight">{detalleCompra(l)}</span>
+                        </span>
                       </label>
                     </li>
                   )
@@ -153,8 +156,8 @@ export default function Compra({ perfil, hoy }: { perfil: Perfil; hoy: string })
             </section>
           ))}
           <p className="tenue px-1 text-xs">
-            Cantidades justas para lo que marca el menú, redondeadas hacia arriba. Carne, pescado, arroz y quinoa del plan van en crudo.
-            Lo que ya tengas en casa (aceite, whey, avena…), márcalo y listo.
+            En grande, lo que hay que coger (envases normales de súper, redondeando hacia arriba); debajo, lo que de verdad vas a gastar.
+            Los tamaños de envase son aproximados. Lo que ya tengas en casa (aceite, whey, avena…), márcalo y listo.
           </p>
         </>
       )}

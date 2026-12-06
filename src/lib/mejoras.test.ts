@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { ALIMENTOS_POR_ID as cat } from '../data/alimentos'
 import type { Macros, Perfil } from '../types'
 import { objetivosDelDia } from './calculo'
-import { cantidadCompra, diasDeCompra, listaCompra, textoCompra } from './compra'
+import { cantidadCompra, detalleCompra, diasDeCompra, FORMATOS, listaCompra, textoCompra } from './compra'
 import { diaDePlan, objetivosDeFecha } from './plan'
 import { resumenSemana } from './resumen'
 import { ultimosDias } from './fechas'
@@ -27,15 +27,30 @@ describe('lista de la compra', () => {
     const lineas = grupos.flatMap(([, ls]) => ls)
     const huevo = lineas.find((l) => l.alimento.id === 'huevo')!
     expect(huevo).toMatchObject({ gramos: 300, veces: 2 })
-    expect(cantidadCompra(huevo)).toBe('5 ud.')
-    expect(cantidadCompra(lineas.find((l) => l.alimento.id === 'patata')!)).toBe('200 g')
+    expect(cantidadCompra(huevo)).toBe('media docena de huevos')
+    expect(detalleCompra(huevo)).toBe('necesitas 5')
+    expect(cantidadCompra(lineas.find((l) => l.alimento.id === 'patata')!)).toBe('2 patatas medianas')
     expect(lineas).toHaveLength(3)
     expect(grupos[0][0]).toBe('Carnes y huevos')
     expect(textoCompra(grupos, new Set(['huevo']))).not.toContain('Huevo')
   })
   it('lo cocinado indica su equivalente en crudo y los kilos se leen bien', () => {
     const [[, [arroz]]] = listaCompra([[{ alimento: 'arroz-blanco', gramos: 1210 }]], cat)
-    expect(cantidadCompra(arroz)).toBe('1,25 kg ya cocinado (≈ 450 g en crudo)')
+    expect(cantidadCompra(arroz)).toBe('10 vasitos de arroz (125 g)')
+    const [[, [fideos]]] = listaCompra([[{ alimento: 'fideos-arroz', gramos: 1210 }]], cat)
+    expect(`${cantidadCompra(fideos)} ${detalleCompra(fideos)}`).toBe('1,25 kg ya cocinado; ≈ 500 g en crudo')
+  })
+  it('envases de súper: bricks, bandejas, latas y despensa', () => {
+    const una = (alimento: string, gramos: number) => listaCompra([[{ alimento, gramos }]], cat)[0][1][0]
+    expect(cantidadCompra(una('leche-sin-lactosa', 700))).toBe('1 brick de 1 L')
+    expect(detalleCompra(una('leche-sin-lactosa', 700))).toBe('necesitas 700 ml · también en pack de 6')
+    expect(cantidadCompra(una('leche-sin-lactosa', 1500))).toBe('2 bricks de 1 L')
+    expect(cantidadCompra(una('pollo-crudo', 900))).toBe('2 bandejas de unos 500 g')
+    expect(cantidadCompra(una('atun-natural', 280))).toBe('5 latas')
+    expect(cantidadCompra(una('huevo', 780))).toBe('2 docenas de huevos')
+    expect(cantidadCompra(una('aceite-oliva', 150))).toBe('una botella')
+    expect(cantidadCompra(una('yogur-griego-proteico', 600))).toBe('3 tarrinas de 200 g')
+    for (const id of Object.keys(FORMATOS)) expect(cat.has(id), id).toBe(true)
   })
   it('la semana del plan sale completa: 6 días de menú', () => {
     const platos = diasDeCompra('2026-12-05', 'siguiente').flatMap((f) => {
