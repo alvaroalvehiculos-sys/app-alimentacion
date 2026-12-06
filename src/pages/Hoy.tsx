@@ -86,8 +86,27 @@ export default function Hoy(props: {
   // Productos que añadiste tú a la lista de la compra para este día
   const extras = useExtras().filter((e) => e.fecha === fecha && e.alimento && e.comida && mapa.has(e.alimento))
 
+  // Deslizar con el dedo: hacia la derecha, día anterior; hacia la izquierda, día siguiente (sin pasar de hoy)
+  const toque = useRef<{ x: number; y: number } | null>(null)
+  const alTocar = (e: React.TouchEvent) => {
+    const el = e.target as HTMLElement
+    // Ni en las hojas, ni en los carruseles que ya se deslizan de lado, ni al mover un control
+    const libre = e.touches.length === 1 && !el.closest('[role=dialog], .overflow-x-auto, input, textarea, select')
+    toque.current = libre ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null
+  }
+  const alSoltar = (e: React.TouchEvent) => {
+    const t = toque.current
+    toque.current = null
+    if (!t) return
+    const dx = e.changedTouches[0].clientX - t.x
+    const dy = e.changedTouches[0].clientY - t.y
+    if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 2) return
+    if (dx > 0) onFecha(sumarDias(fecha, -1))
+    else if (!esHoy) onFecha(sumarDias(fecha, 1))
+  }
+
   return (
-    <div className="space-y-3">
+    <div className="min-h-[75dvh] space-y-3" onTouchStart={alTocar} onTouchEnd={alSoltar} onTouchCancel={() => (toque.current = null)}>
       <header className="flex items-center justify-between gap-2 px-1">
         <button className="btn-suave w-11 !px-0 text-xl" onClick={() => onFecha(sumarDias(fecha, -1))} aria-label="Día anterior">‹</button>
         <div className="text-center">
