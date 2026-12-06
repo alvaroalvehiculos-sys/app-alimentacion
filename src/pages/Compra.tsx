@@ -157,7 +157,7 @@ export default function Compra({ perfil, hoy }: { perfil: Perfil; hoy: string })
           ))}
           <p className="tenue px-1 text-xs">
             En grande, lo que hay que coger (envases normales de súper, redondeando hacia arriba); debajo, lo que de verdad vas a gastar.
-            Los tamaños de envase son aproximados. Lo que ya tengas en casa (aceite, whey, avena…), márcalo y listo.
+            Todo va en paquetes, como en Mercadona, Carrefour, Hipercor o Aldi (tamaños aproximados); solo la carne puedes pedirla justa en la carnicería. Lo que ya tengas en casa (aceite, whey, avena…), márcalo y listo.
           </p>
         </>
       )}

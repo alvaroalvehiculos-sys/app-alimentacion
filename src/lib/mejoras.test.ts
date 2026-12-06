@@ -29,7 +29,7 @@ describe('lista de la compra', () => {
     expect(huevo).toMatchObject({ gramos: 300, veces: 2 })
     expect(cantidadCompra(huevo)).toBe('media docena de huevos')
     expect(detalleCompra(huevo)).toBe('necesitas 5')
-    expect(cantidadCompra(lineas.find((l) => l.alimento.id === 'patata')!)).toBe('2 patatas medianas')
+    expect(cantidadCompra(lineas.find((l) => l.alimento.id === 'patata')!)).toBe('1 malla de patatas de 2 kg')
     expect(lineas).toHaveLength(3)
     expect(grupos[0][0]).toBe('Carnes y huevos')
     expect(textoCompra(grupos, new Set(['huevo']))).not.toContain('Huevo')

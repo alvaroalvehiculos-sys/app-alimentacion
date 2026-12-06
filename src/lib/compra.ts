@@ -57,7 +57,7 @@ interface Formato {
 const f = (uno: string, varios: string, g: number, nota?: string): Formato => ({ uno, varios, g, nota })
 const BRICK = f('brick de 1 L', 'bricks de 1 L', 1030, 'también en pack de 6')
 const VASITO = (que: string) => f(`vasito de ${que} (125 g)`, `vasitos de ${que} (125 g)`, 125, 'suelen venir de 2 en 2')
-const BANDEJA = (g: number) => f(`bandeja de unos ${g} g`, `bandejas de unos ${g} g`, g)
+const BANDEJA = (g: number) => f(`bandeja de unos ${g} g`, `bandejas de unos ${g} g`, g, 'o pídelo justo en la carnicería')
 
 export const FORMATOS: Record<string, Formato> = {
   'leche-sin-lactosa': BRICK, 'leche-semi': BRICK, 'leche-entera': BRICK,
@@ -79,8 +79,8 @@ export const FORMATOS: Record<string, Formato> = {
   'atun-aceite': f('lata', 'latas', 56, 'pack de 3 o de 6'),
   'sardinas-lata': f('lata', 'latas', 85),
   'pollo-crudo': BANDEJA(500), 'pavo-crudo': BANDEJA(400), 'ternera-cruda': BANDEJA(300), 'lomo-crudo': BANDEJA(400),
-  'carne-picada': BANDEJA(500), 'solomillo-cerdo': f('solomillo (unos 450 g)', 'solomillos (unos 450 g)', 450),
-  'salmon-crudo': f('lomo de salmón (unos 150 g)', 'lomos de salmón (unos 150 g)', 150),
+  'carne-picada': BANDEJA(500), 'solomillo-cerdo': f('solomillo envasado (unos 450 g)', 'solomillos envasados (unos 450 g)', 450),
+  'salmon-crudo': f('bandeja de 2 lomos de salmón (unos 300 g)', 'bandejas de 2 lomos de salmón (unos 300 g)', 300),
   'pollo-asado': f('medio pollo asado', 'medios pollos asados', 300, 'medio pollo da unos 300 g de carne'),
   'merluza-rebozada': f('bolsa congelada (unos 400 g)', 'bolsas congeladas (unos 400 g)', 400),
   gambas: f('bolsa congelada de 400 g', 'bolsas congeladas de 400 g', 400),
@@ -96,14 +96,14 @@ export const FORMATOS: Record<string, Formato> = {
   'tortitas-maiz': f('paquete (unas 12 tortitas)', 'paquetes (unas 12 tortitas)', 110),
   'tortillas-maiz': f('paquete de 8 tortillas', 'paquetes de 8 tortillas', 200),
   'pan-masa-madre': f('barra o hogaza', 'barras u hogazas', 400),
-  patata: f('patata mediana', 'patatas medianas', 170, 'o una malla'),
-  boniato: f('batata mediana', 'batatas medianas', 220),
-  tomate: f('tomate', 'tomates', 150),
-  calabacin: f('calabacín', 'calabacines', 300),
-  zanahoria: f('zanahoria', 'zanahorias', 80, 'o una bolsa'),
-  'pimiento-rojo': f('pimiento rojo', 'pimientos rojos', 180),
-  pepino: f('pepino', 'pepinos', 200),
-  aguacate: f('aguacate', 'aguacates', 120),
+  patata: f('malla de patatas de 2 kg', 'mallas de patatas de 2 kg', 2000, 'aguantan semanas; también hay bolsa de 1 kg para microondas'),
+  boniato: f('malla de batatas (1 kg aprox.)', 'mallas de batatas (1 kg aprox.)', 1000),
+  tomate: f('bandeja de tomates (1 kg aprox., unos 6)', 'bandejas de tomates (1 kg aprox.)', 1000),
+  calabacin: f('calabacín', 'calabacines', 300, 'se vende por piezas'),
+  zanahoria: f('bolsa de zanahorias de 1 kg', 'bolsas de zanahorias de 1 kg', 1000, 'en algunos súper es de 500 g'),
+  'pimiento-rojo': f('pimiento rojo', 'pimientos rojos', 180, 'por piezas o en bandeja de 3 colores'),
+  pepino: f('pepino', 'pepinos', 200, 'se vende por piezas'),
+  aguacate: f('malla de 2-3 aguacates', 'mallas de 2-3 aguacates', 300),
   berenjena: f('berenjena', 'berenjenas', 300),
   lechuga: f('bolsa de ensalada', 'bolsas de ensalada', 150),
   rucula: f('bolsa de rúcula o canónigos', 'bolsas de rúcula o canónigos', 100),
@@ -116,20 +116,20 @@ export const FORMATOS: Record<string, Formato> = {
   lentejas: f('bote de lentejas cocidas', 'botes de lentejas cocidas', 400),
   garbanzos: f('bote de garbanzos cocidos', 'botes de garbanzos cocidos', 400),
   alubias: f('bote de alubias cocidas', 'botes de alubias cocidas', 400),
-  platano: f('plátano', 'plátanos', 120),
-  kiwi: f('kiwi', 'kiwis', 75),
-  naranja: f('naranja', 'naranjas', 180),
-  mandarina: f('mandarina', 'mandarinas', 70),
+  platano: f('bolsa o manojo de plátanos (5-6, 1 kg aprox.)', 'bolsas o manojos de plátanos (1 kg aprox.)', 720),
+  kiwi: f('bandeja de kiwis (6 uds., 600 g aprox.)', 'bandejas de kiwis (6 uds.)', 450),
+  naranja: f('malla de naranjas de 2 kg', 'mallas de naranjas de 2 kg', 1400),
+  mandarina: f('malla de mandarinas de 1 kg', 'mallas de mandarinas de 1 kg', 800),
   fresas: f('tarrina de fresas de 500 g', 'tarrinas de fresas de 500 g', 500),
   arandanos: f('tarrina de arándanos (unos 250 g)', 'tarrinas de arándanos (unos 250 g)', 250),
-  pina: f('piña (o bote en su jugo)', 'piñas (o botes en su jugo)', 600),
+  pina: f('tarrina de piña pelada (400 g aprox.)', 'tarrinas de piña pelada (400 g aprox.)', 400, 'o bote de piña en su jugo'),
   'masa-empanada': f('lámina de masa', 'láminas de masa', 250),
   caldo: BRICK,
 }
 
 /** Cosas que duran meses: se compra un envase y listo */
 const DESPENSA: Record<string, string> = {
-  'aceite-oliva': 'una botella', whey: 'un bote', nueces: 'una bolsa', chia: 'una bolsa', 'mantequilla-cacahuete': 'un bote',
+  'aceite-oliva': 'una botella', whey: 'un bote (te dura semanas)', nueces: 'una bolsa', chia: 'una bolsa', 'mantequilla-cacahuete': 'un bote',
   'chocolate-85': 'una tableta', 'salsa-soja': 'una botella', 'harina-trigo': 'un paquete', azucar: 'un paquete', 'crema-arroz': 'un bote',
 }
 
