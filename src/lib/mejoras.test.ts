@@ -261,3 +261,30 @@ describe('hacer sitio a un producto añadido', () => {
     expect(platoReducido(lunes.platos.cena, cat, 5).items).toEqual(lunes.platos.cena.items)
   })
 })
+
+import { estimarCasero, TODOS_LOS_CASEROS } from '../data/caseros'
+
+describe('estimar un plato casero por el nombre', () => {
+  it('todos los ingredientes del recetario existen', () => {
+    for (const c of TODOS_LOS_CASEROS) for (const [id] of c.ing) expect(cat.has(id), `${c.nombre}: ${id}`).toBe(true)
+  })
+  it('reconoce lo que escribes, con o sin tildes, y elige la receta más concreta', () => {
+    expect(estimarCasero('Empanada con atún')?.nombre).toBe('Empanada de atún')
+    expect(estimarCasero('empanada')?.nombre).toBe('Empanada de atún')
+    expect(estimarCasero('EMPANADA DE CARNE casera')?.nombre).toBe('Empanada de carne')
+    expect(estimarCasero('macarrones con carne picada')?.nombre).toBe('Pasta con carne (boloñesa)')
+    expect(estimarCasero('macarrones')?.nombre).toBe('Pasta con tomate')
+    expect(estimarCasero('Lasaña')?.nombre).toBe('Lasaña de carne')
+    expect(estimarCasero('pollo al curry')?.nombre).toBe('Pollo al curry')
+    expect(estimarCasero('tortilla de patatas')?.porciones).toBe(4)
+    expect(estimarCasero('sushi')).toBeNull()
+    expect(estimarCasero('')).toBeNull()
+  })
+  it('la empanada estimada da una porción razonable', () => {
+    const e = estimarCasero('empanada de atún')!
+    const a = platoCasero('Empanada', e.items, e.porciones, cat)!
+    const kcal = (a.kcal * a.racion.gramos) / 100
+    expect(kcal).toBeGreaterThan(280)
+    expect(kcal).toBeLessThan(400)
+  })
+})

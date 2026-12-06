@@ -3,6 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import HojaAlimento from '../components/HojaAlimento'
 import { avisar, CampoNumero, Etiquetas, fmt, Hoja, MacrosLinea } from '../components/ui'
 import { esAltaProteina } from '../data/alimentos'
+import { estimarCasero } from '../data/caseros'
 import { apuntar, apuntarVarios, db } from '../db'
 import { guardarGustos, useCatalogo, useGustos } from '../hooks'
 import { platoCasero } from '../lib/casero'
@@ -347,6 +348,25 @@ function PlatoCasero(props: { lista: Alimento[]; mapa: Map<string, Alimento>; on
       .sort((a, b) => Number(normalizar(b.nombre).startsWith(q)) - Number(normalizar(a.nombre).startsWith(q)))
       .slice(0, 6)
   }, [q, props.lista])
+  // Mientras no toques los ingredientes a mano, se rellenan solos según el nombre que escribas
+  const [tocado, setTocado] = useState(false)
+  const [estimado, setEstimado] = useState<string | null>(null)
+  const estimacion = useMemo(() => estimarCasero(nombre), [nombre])
+  const aplicar = () => {
+    if (!estimacion) return
+    setItems(estimacion.items.filter((i) => props.mapa.has(i.alimento)))
+    setPorciones(estimacion.porciones)
+    setEstimado(estimacion.nombre)
+    setTocado(false)
+  }
+  const escribir = (texto: string) => {
+    setNombre(texto)
+    const e = estimarCasero(texto)
+    if (tocado || e?.nombre === estimado) return
+    setItems(e ? e.items.filter((i) => props.mapa.has(i.alimento)) : [])
+    if (e) setPorciones(e.porciones)
+    setEstimado(e?.nombre ?? null)
+  }
   const plato = platoCasero(nombre || 'Plato', items, porciones ?? 0, props.mapa, pesoHecho)
   const total = macrosItems(items, props.mapa)
   const n = porciones ?? 0
@@ -354,10 +374,25 @@ function PlatoCasero(props: { lista: Alimento[]; mapa: Map<string, Alimento>; on
   return (
     <Hoja titulo="He cocinado algo" onCerrar={props.onCerrar}>
       <label className="etiqueta" htmlFor="casero-nombre">¿Qué has hecho?</label>
-      <input id="casero-nombre" className="campo" value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder="Ej.: Empanada de atún casera" />
+      <input id="casero-nombre" className="campo" value={nombre} onChange={(e) => escribir(e.target.value)} placeholder="Ej.: Empanada de atún" autoFocus />
+      <p className="tenue mt-1 text-xs">Escribe el nombre y te relleno los ingredientes de una receta normal. Luego corriges lo que no cuadre.</p>
 
-      <p className="mt-4 text-sm font-semibold">1. Qué le has echado</p>
-      <p className="tenue text-xs">Busca cada ingrediente, tócalo y pon los gramos de todo el plato (los del paquete valen).</p>
+      {estimado && !tocado && items.length > 0 && (
+        <p className="mt-3 rounded-xl bg-emerald-50 p-3 text-sm dark:bg-emerald-950/40">
+          <b>Estimado como «{estimado}»</b>, para {porciones} {porciones === 1 ? 'porción' : 'porciones'}. Cambia los gramos, quita con ✕ lo que no lleve y añade lo que falte.
+        </p>
+      )}
+      {estimacion && tocado && estimacion.nombre !== estimado && (
+        <button className="btn-suave mt-3 w-full" onClick={aplicar}>Rellenar con la receta de «{estimacion.nombre}»</button>
+      )}
+      {nombre.trim().length >= 4 && !estimacion && items.length === 0 && (
+        <p className="tenue mt-3 rounded-xl bg-stone-100 p-3 text-xs dark:bg-neutral-800">
+          Ese plato no me lo sé de memoria. Añade tú los ingredientes aquí abajo: solo hay que hacerlo la primera vez.
+        </p>
+      )}
+
+      <p className="mt-4 text-sm font-semibold">1. Qué lleva</p>
+      <p className="tenue text-xs">Gramos de todo el plato (los del paquete valen). Para añadir otro ingrediente, búscalo y tócalo.</p>
       <input
         className="campo mt-2" type="search" placeholder="Buscar ingrediente… (masa, atún, huevo)" aria-label="Buscar ingrediente"
         autoComplete="off" value={busqueda} onChange={(e) => setBusqueda(e.target.value)}
@@ -370,6 +405,7 @@ function PlatoCasero(props: { lista: Alimento[]; mapa: Map<string, Alimento>; on
                 className="flex min-h-11 w-full items-center justify-between gap-2 px-3 text-left text-sm"
                 onClick={() => {
                   if (!items.some((i) => i.alimento === a.id)) setItems([...items, { alimento: a.id, gramos: a.racion.gramos }])
+                  setTocado(true)
                   setBusqueda('')
                 }}
               >
@@ -389,10 +425,13 @@ function PlatoCasero(props: { lista: Alimento[]; mapa: Map<string, Alimento>; on
               <span className="min-w-0 flex-1 text-sm leading-snug">{props.mapa.get(it.alimento)?.nombre ?? it.alimento}</span>
               <CampoNumero
                 className="campo !w-20 text-right" valor={it.gramos} max={20000}
-                onCambio={(g) => setItems(items.map((x) => (x.alimento === it.alimento ? { ...x, gramos: g ?? 0 } : x)))}
+                onCambio={(g) => {
+                  setTocado(true)
+                  setItems(items.map((x) => (x.alimento === it.alimento ? { ...x, gramos: g ?? 0 } : x)))
+                }}
               />
               <span className="tenue text-sm">g</span>
-              <button className="tenue min-h-11 w-8 text-lg" onClick={() => setItems(items.filter((x) => x.alimento !== it.alimento))} aria-label="Quitar ingrediente">✕</button>
+              <button className="tenue min-h-11 w-8 text-lg" onClick={() => { setTocado(true); setItems(items.filter((x) => x.alimento !== it.alimento)) }} aria-label="Quitar ingrediente">✕</button>
             </li>
           ))}
         </ul>

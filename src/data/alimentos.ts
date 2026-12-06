@@ -264,6 +264,8 @@ export const ALIMENTOS: Alimento[] = [
   a(O, 'masa-empanada', 'Masa de empanada refrigerada', 330, 7, 45, 13, 2, '1 lámina', 250, 'h'),
   a(O, 'masa-hojaldre', 'Masa de hojaldre', 400, 6, 37, 25, 1.5, '1 lámina', 230, 'h'),
   a(O, 'harina-trigo', 'Harina de trigo', 345, 10, 72, 1.2, 3.5, '1 taza', 120, 'h'),
+  a(O, 'azucar', 'Azúcar', 400, 0, 100, 0, 0, '1 cucharada', 12),
+  a(L, 'queso-rallado', 'Queso rallado / mozzarella', 300, 24, 2, 22, 0, '1 puñado', 30, 'h'),
   a(O, 'tomate-frito', 'Tomate frito', 80, 1.5, 9, 4, 1.5, '1 cucharada', 20),
   a(O, 'pizza', 'Pizza (ultraprocesada)', 266, 11, 33, 10, 2.3, '1/2 pizza', 200, 'h'),
   a(O, 'patatas-bolsa', 'Patatas fritas de bolsa', 536, 6.5, 50, 34, 4.4, '1 bolsa pequeña', 40, 'h'),
