@@ -10,7 +10,7 @@ import { PLATOS } from '../data/platos'
 import { recetaDe } from '../data/recetas'
 import { useCatalogo, useCopia, useGustos, useModoObjetivos, usePlanActivo } from '../hooks'
 import { estadoNutriente, macrosDe, textoAyuda, totalRegistros } from '../lib/calculo'
-import { calendarioDescongelar, paraDescongelar, textoDescongelar } from '../lib/descongelar'
+import { paraDescongelar, textoDescongelar } from '../lib/descongelar'
 import { fechaLarga, numeroDia, sumarDias } from '../lib/fechas'
 import { useMenuDias } from '../menu'
 import {
@@ -455,33 +455,12 @@ function HojaReceta({ rec, mapa, onCerrar }: { rec: PlatoEscalado; mapa: Map<str
   )
 }
 
-const DIAS_AVISOS = 28
-
-/** Qué sacar del congelador esta noche para mañana, y avisos diarios en el calendario del móvil */
+/** Qué sacar del congelador esta noche para mañana */
 function Descongelar({ perfil, hoy, hora }: { perfil: Perfil; hoy: string; hora: number }) {
   const { mapa } = useCatalogo()
-  const fechas = useMemo(() => Array.from({ length: DIAS_AVISOS }, (_, i) => sumarDias(hoy, i + 1)), [hoy])
-  const dias = useMenuDias(perfil, fechas).map((d) => ({ fecha: d.fecha, lineas: paraDescongelar(d.comidas.map((c) => c.items), mapa) }))
-  const manana = dias[0].lineas
+  const fechas = useMemo(() => [sumarDias(hoy, 1)], [hoy])
+  const manana = paraDescongelar(useMenuDias(perfil, fechas)[0].comidas.map((c) => c.items), mapa)
   const toca = hora >= 18 && manana.length > 0
-
-  const avisos = async () => {
-    const archivo = new File([calendarioDescongelar(dias)], 'descongelar.ics', { type: 'text/calendar' })
-    if (navigator.canShare?.({ files: [archivo] })) {
-      try {
-        await navigator.share({ files: [archivo] })
-        return
-      } catch (e) {
-        if (e instanceof DOMException && e.name === 'AbortError') return
-      }
-    }
-    const url = URL.createObjectURL(archivo)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = archivo.name
-    a.click()
-    setTimeout(() => URL.revokeObjectURL(url), 5000)
-  }
 
   return (
     <div className={`rounded-2xl p-3 text-sm ${toca ? 'bg-sky-600 text-white' : 'bg-sky-100 text-sky-900 dark:bg-sky-950/70 dark:text-sky-100'}`} role="status">
@@ -489,9 +468,6 @@ function Descongelar({ perfil, hoy, hora }: { perfil: Perfil; hoy: string; hora:
         <b>❄ Para mañana:</b>{' '}
         {manana.length ? `saca esta noche del congelador ${textoDescongelar(manana)}.` : 'no hay nada que descongelar.'}
       </p>
-      <button className="mt-1 text-xs font-bold underline" onClick={avisos}>
-        Avisarme cada día a las 20:00 (añadir al calendario)
-      </button>
     </div>
   )
 }
