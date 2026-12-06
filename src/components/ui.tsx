@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import type { Estado } from '../lib/calculo'
+import { estadoPeso, gramosEnCrudo, type EstadoPeso } from '../lib/peso'
 import type { Alimento, Macros } from '../types'
 
 export const fmt = (n: number) => Math.round(n).toLocaleString('es-ES')
@@ -137,9 +138,45 @@ export function MacrosLinea({ m, className = '' }: { m: Macros; className?: stri
   )
 }
 
-export function Etiquetas({ a }: { a: Pick<Alimento, 'altaProteina' | 'amigableDigestion' | 'puedeHinchar'> }) {
+const CLASE_PESO: Record<EstadoPeso, string> = {
+  crudo: 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300',
+  hecho: 'bg-orange-100 text-orange-800 dark:bg-orange-950 dark:text-orange-300',
+}
+
+/** Etiqueta «crudo» / «hecho»: cómo hay que pesar ese alimento. No pinta nada si da igual. */
+export function Peso({ id, largo = false }: { id: string; largo?: boolean }) {
+  const e = estadoPeso(id)
+  if (!e) return null
+  return <span className={`chip ${CLASE_PESO[e]}`}>{largo ? (e === 'crudo' ? 'Se pesa en crudo' : 'Se pesa ya cocinado') : e}</span>
+}
+
+/** Ingredientes de un plato, cada uno con su etiqueta crudo/hecho y, si va hecho, lo que es en crudo */
+export function Ingredientes({ items, mapa, className = '' }: { items: { alimento: string; gramos: number }[]; mapa: Map<string, Alimento>; className?: string }) {
+  return (
+    <ul className={`space-y-1 ${className}`}>
+      {items.map((it) => {
+        const a = mapa.get(it.alimento)
+        const crudo = gramosEnCrudo(it.alimento, it.gramos)
+        return (
+          <li key={it.alimento} className="flex items-baseline justify-between gap-3">
+            <span>
+              {a ? a.nombre.replace(/\s*\(en crudo\)/, '') : it.alimento} <Peso id={it.alimento} />
+            </span>
+            <span className="shrink-0 text-right tabular-nums">
+              <b>{a?.unidad ? `${Math.round(it.gramos / a.racion.gramos)} ud.` : `${it.gramos} g`}</b>
+              {crudo != null && <span className="tenue block text-[11px] leading-tight">≈ {crudo} g en crudo</span>}
+            </span>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
+export function Etiquetas({ a }: { a: Pick<Alimento, 'altaProteina' | 'amigableDigestion' | 'puedeHinchar'> & { id?: string } }) {
   return (
     <>
+      {a.id && <Peso id={a.id} largo />}
       {a.altaProteina && <span className="chip bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">Alta proteína</span>}
       {a.amigableDigestion && <span className="chip bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300">Digestivo</span>}
       {a.puedeHinchar && <span className="chip bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300">Puede hinchar</span>}

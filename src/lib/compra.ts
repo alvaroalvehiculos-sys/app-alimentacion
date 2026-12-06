@@ -1,5 +1,6 @@
 import type { Alimento, Categoria, ItemPlato } from '../types'
 import { aFecha, sumarDias } from './fechas'
+import { A_CRUDO } from './peso'
 import type { Catalogo } from './recomendaciones'
 
 export interface LineaCompra {
@@ -8,14 +9,6 @@ export interface LineaCompra {
   gramos: number
   /** En cuántos platos aparece */
   veces: number
-}
-
-/** Los platos del recomendador van en cocinado: factor para pasar a lo que hay que comprar en crudo */
-export const A_CRUDO: Record<string, number> = {
-  'arroz-blanco': 0.36, 'arroz-basmati': 0.36, 'arroz-integral': 0.4, quinoa: 0.36,
-  'pasta-cocida': 0.45, 'pasta-sin-gluten': 0.45, cuscus: 0.4, 'fideos-arroz': 0.4,
-  'pechuga-pollo': 1.3, 'pechuga-pavo': 1.3, 'ternera-magra': 1.3, 'lomo-cerdo': 1.3,
-  'muslo-pollo': 1.3, salmon: 1.2, 'atun-fresco': 1.2, sepia: 1.3,
 }
 
 const ORDEN: Categoria[] = [

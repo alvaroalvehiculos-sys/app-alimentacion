@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import HojaAlimento from '../components/HojaAlimento'
-import { Anillo, avisar, Barra, fmt, Hoja, MacrosLinea } from '../components/ui'
+import { Anillo, avisar, Barra, fmt, Hoja, Ingredientes, MacrosLinea, Peso } from '../components/ui'
 import { CONSEJOS } from '../data/consejos'
 import { guardarCopia, posponerAviso } from '../copia'
 import { actualizarDia, apuntarVarios, copiarRegistros, db } from '../db'
@@ -321,13 +321,7 @@ function BloqueComida(props: {
                 </span>
               </div>
               <p className="mt-1 font-semibold leading-snug">{t.rec.plato.nombre}</p>
-              <p className="tenue mt-0.5 text-xs leading-relaxed">
-                {t.rec.items.map((it) => {
-                  const a = mapa.get(it.alimento)
-                  const uds = a?.unidad ? ` (${Math.round(it.gramos / a.racion.gramos)} ud.)` : ''
-                  return `${it.gramos} g ${a?.nombre.toLowerCase() ?? it.alimento}${uds}`
-                }).join(' · ')}
-              </p>
+              <Ingredientes items={t.rec.items} mapa={mapa} className="mt-1.5 text-xs" />
               <MacrosLinea m={t.rec.macros} className="mt-1.5" />
               {(t.reajuste > 0 || t.rec.puedeHinchar || t.rec.plato.minutos != null) && (
                 <div className="mt-1.5 flex flex-wrap gap-1.5">
@@ -372,7 +366,7 @@ function BloqueComida(props: {
             return (
               <li key={r.id} className="flex items-center gap-1">
                 <button className="min-h-12 flex-1 py-1.5 text-left" onClick={() => setEditando(r)} aria-label={`Editar ${r.nombre}`}>
-                  <span className="block text-sm font-medium leading-snug">{r.nombre}</span>
+                  <span className="block text-sm font-medium leading-snug">{r.nombre} <Peso id={r.alimentoId} /></span>
                   <span className="tenue block tabular-nums text-xs">
                     {fmt(r.gramos)} g · {fmt(m.kcal)} kcal · <span className="font-semibold text-emerald-700 dark:text-emerald-400">P {fmt(m.prot)}</span> · HC {fmt(m.hc)} · G {fmt(m.grasa)}
                   </span>
@@ -438,17 +432,10 @@ function HojaReceta({ rec, mapa, onCerrar }: { rec: PlatoEscalado; mapa: Map<str
         <MacrosLinea m={rec.macros} />
       </div>
       <h3 className="mt-4 text-sm font-bold">Ingredientes</h3>
-      <ul className="mt-1 space-y-0.5 text-sm">
-        {rec.items.map((it) => {
-          const a = mapa.get(it.alimento)
-          return (
-            <li key={it.alimento} className="flex justify-between gap-3">
-              <span>{a?.nombre ?? it.alimento}</span>
-              <span className="tenue shrink-0 tabular-nums">{a?.unidad ? `${Math.round(it.gramos / a.racion.gramos)} ud.` : `${it.gramos} g`}</span>
-            </li>
-          )
-        })}
-      </ul>
+      <Ingredientes items={rec.items} mapa={mapa} className="mt-1 text-sm" />
+      <p className="tenue mt-2 text-xs">
+        <b>Crudo</b>: pésalo antes de cocinar. <b>Hecho</b>: pésalo ya cocinado; debajo tienes lo que es en crudo, por si prefieres pesarlo antes.
+      </p>
       <h3 className="mt-4 text-sm font-bold">Cómo se hace</h3>
       <ol className="mt-1 space-y-2 text-sm leading-snug">
         {receta.pasos.map((paso, i) => (

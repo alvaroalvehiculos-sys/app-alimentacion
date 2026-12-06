@@ -140,3 +140,26 @@ describe('recetas', () => {
     expect(recetaDe(curry.platos.comida, curry.platos.comida.items, cat).pasos.join(' ')).toMatch(/curry/)
   })
 })
+
+import { estadoPeso, gramosEnCrudo } from './peso'
+
+describe('crudo o hecho', () => {
+  it('todo lo que se cocina en los platos y en el plan dice cómo se pesa', () => {
+    expect(estadoPeso('pechuga-pollo')).toBe('hecho')
+    expect(estadoPeso('pollo-crudo')).toBe('crudo')
+    expect(estadoPeso('arroz-blanco')).toBe('hecho')
+    expect(estadoPeso('arroz-basmati-crudo')).toBe('crudo')
+    expect(estadoPeso('boniato')).toBe('hecho')
+    expect(estadoPeso('platano')).toBeNull()
+    expect(gramosEnCrudo('pechuga-pollo', 170)).toBe(220)
+    expect(gramosEnCrudo('arroz-blanco', 220)).toBe(80)
+    expect(gramosEnCrudo('pollo-crudo', 200)).toBeNull()
+    const ids = new Set([...PLATOS.flatMap((p) => p.items), ...Object.values(MENU_PLAN).flatMap((d) => Object.values(d).flatMap((x) => x.items))].map((i) => i.alimento))
+    const sinMarcar = [...ids].filter((id) => ['Carnes y huevos', 'Pescados y mariscos', 'Cereales y tubérculos', 'Legumbres'].includes(cat.get(id)!.categoria) && !estadoPeso(id))
+    // Lo que queda sin marcar se come tal cual: huevos, embutido, latas, ahumado, pan, tortitas…
+    expect(sinMarcar.sort()).toEqual([
+      'atun-natural', 'clara', 'huevo', 'jamon-cocido', 'jamon-serrano', 'lomo-embuchado', 'pan-masa-madre', 'pavo-lonchas',
+      'salmon-ahumado', 'sardinas-lata', 'tortillas-maiz', 'tortitas-arroz', 'tortitas-maiz',
+    ])
+  })
+})
