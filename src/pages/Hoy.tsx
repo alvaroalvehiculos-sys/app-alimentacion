@@ -445,7 +445,7 @@ function BloqueComida(props: {
               <b>{fmt(total.kcal)} kcal</b> · <b className="text-emerald-700 dark:text-emerald-400">P {fmt(total.prot)} g</b>
             </span>
           )}
-          {recomendado && (
+          {recomendado && (!hayApuntes || verSugerencia || recomendado.items.every((i) => registros.some((r) => r.alimentoId === i.alimento))) && (
             <button
               className="chip bg-emerald-100 !px-3 !py-1.5 !text-xs font-semibold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
               onClick={() => setVerReceta(true)}
