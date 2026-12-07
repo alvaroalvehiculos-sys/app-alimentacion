@@ -56,7 +56,7 @@ const CASEROS: Casero[] = [
   { nombre: 'Estofado de ternera', claves: [['estofado'], ['guiso'], ['ternera', 'patata'], ['carne', 'guisada'], ['carne', 'salsa']], porciones: 4,
     ing: [['ternera-cruda', 600], ['patata', 500], ['zanahoria', 150], ['cebolla', 100], ['aceite-oliva', 30]] },
   { nombre: 'Batata rellena de carne picada y cottage', claves: [['batata'], ['boniato']], porciones: 1,
-    ing: [['boniato', 180], ['carne-picada', 150], ['cottage-sin-lactosa', 100]] },
+    ing: [['boniato', 180], ['carne-picada', 150], ['cottage', 100]] },
   { nombre: 'Pisto', claves: [['pisto'], ['ratatouille'], ['verdura', 'salteada']], porciones: 4,
     ing: [['calabacin', 400], ['berenjena', 300], ['pimiento-rojo', 200], ['tomate-triturado', 400], ['cebolla', 150], ['aceite-oliva', 40]] },
   { nombre: 'Crema de verduras', claves: [['crema', 'calabacin'], ['crema', 'verdura'], ['crema', 'calabaza'], ['pure', 'verdura']], porciones: 4,

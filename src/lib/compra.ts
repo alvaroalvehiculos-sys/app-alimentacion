@@ -60,7 +60,7 @@ const VASITO = (que: string) => f(`vasito de ${que} (125 g)`, `vasitos de ${que}
 const BANDEJA = (g: number) => f(`bandeja de unos ${g} g`, `bandejas de unos ${g} g`, g, 'o pídelo justo en la carnicería')
 
 export const FORMATOS: Record<string, Formato> = {
-  'leche-sin-lactosa': BRICK, 'leche-semi': BRICK, 'leche-entera': BRICK,
+  'leche-sin-lactosa': f('brick de 1 L', 'bricks de 1 L', 1030, 'la sin lactosa que ya hay en casa vale'), 'leche-semi': BRICK, 'leche-entera': BRICK,
   'bebida-soja': BRICK, 'bebida-avena': BRICK, 'bebida-almendra': BRICK,
   kefir: f('botella de 500 g', 'botellas de 500 g', 500),
   clara: f('brick de claras de 500 g', 'bricks de claras de 500 g', 500, 'un brick trae unas 15 claras'),
@@ -162,7 +162,7 @@ export function detalleCompra(l: LineaCompra): string {
     const crudo = A_CRUDO[a.id]
     return crudo ? `ya cocinado; ≈ ${peso(l.gramos * crudo)} en crudo` : ''
   }
-  const liquido = fo === BRICK || a.id === 'nata-sin-lactosa'
+  const liquido = fo === BRICK || a.id === 'leche-sin-lactosa' || a.id === 'nata-sin-lactosa'
   const gasto = liquido ? `${Math.ceil(l.gramos / 50) * 50} ml` : peso(l.gramos)
   return [`necesitas ${gasto}`, fo.nota].filter(Boolean).join(' · ')
 }

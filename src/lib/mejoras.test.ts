@@ -43,7 +43,7 @@ describe('lista de la compra', () => {
   it('envases de súper: bricks, bandejas, latas y despensa', () => {
     const una = (alimento: string, gramos: number) => listaCompra([[{ alimento, gramos }]], cat)[0][1][0]
     expect(cantidadCompra(una('leche-sin-lactosa', 700))).toBe('1 brick de 1 L')
-    expect(detalleCompra(una('leche-sin-lactosa', 700))).toBe('necesitas 700 ml · también en pack de 6')
+    expect(detalleCompra(una('leche-sin-lactosa', 700))).toBe('necesitas 700 ml · la sin lactosa que ya hay en casa vale')
     expect(cantidadCompra(una('leche-sin-lactosa', 1500))).toBe('2 bricks de 1 L')
     expect(cantidadCompra(una('pollo-crudo', 900))).toBe('2 bandejas de unos 500 g')
     expect(cantidadCompra(una('atun-natural', 280))).toBe('5 latas')

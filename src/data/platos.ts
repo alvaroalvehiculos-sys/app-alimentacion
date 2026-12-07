@@ -134,7 +134,7 @@ export const PLATOS: Plato[] = [
   p('cena', 'n-tortilla-atun', 'Tortilla francesa de atún con batata al microondas y tomate', ['huevo', 120], ['clara', 99], ['atun-natural', 56], ['boniato', 200], ['tomate', 150], ['aceite-oliva', 5]),
   p('cena', 'n-revuelto-trigueros', 'Revuelto de espárragos trigueros con gambas y batata', ['esparragos', 150], ['huevo', 120], ['gambas', 120], ['boniato', 150], ['aceite-oliva', 5]),
   p('cena', 'n-pollo-trigueros', 'Pollo a la plancha con espárragos trigueros y batata', ['pechuga-pollo', 150], ['esparragos', 150], ['boniato', 150], ['aceite-oliva', 5]),
-  p('cena', 'n-batata-cottage-picada', 'Batata rellena de carne picada y queso cottage', ['boniato', 180], ['carne-picada', 150], ['cottage-sin-lactosa', 100]),
+  p('cena', 'n-batata-cottage-picada', 'Batata rellena de carne picada y queso cottage', ['boniato', 180], ['carne-picada', 150], ['cottage', 100]),
   p('cena', 'n-pollo-curry-batata', 'Pollo al curry con batata y espinacas', ['pechuga-pollo', 150], ['boniato', 180], ['nata-sin-lactosa', 30], ['espinacas', 80]),
   p('cena', 'n-pollo-pimenton-patata', 'Pollo al pimentón con patata al microondas y judías verdes', ['pechuga-pollo', 150], ['patata', 200], ['judias-verdes', 120], ['aceite-oliva', 5]),
   p('cena', 'n-hamburguesa-batata', 'Hamburguesa de ternera con batata y ensalada', ['carne-picada', 170], ['boniato', 180], ['lechuga', 60], ['tomate', 100], ['aceite-oliva', 5]),

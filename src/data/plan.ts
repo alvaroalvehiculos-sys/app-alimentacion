@@ -30,7 +30,7 @@ export const MENU_PLAN: Record<number, MenuDia> = {
   1: {
     desayuno: m('Yogur griego proteico con whey, avena y arándanos', ['yogur-griego-proteico', 200], ['whey', 30], ['avena', 40], ['arandanos', 100]),
     comida: m('Pollo a la plancha con patata asada, calabacín y zanahoria', ['pollo-crudo', 200], ['patata', 250], ['calabacin', 75], ['zanahoria', 80], AOVE),
-    snack: m('Cottage sin lactosa con piña y nueces', ['cottage-sin-lactosa', 200], ['pina', 150], ['nueces', 10]),
+    snack: m('Cottage con piña y nueces', ['cottage', 200], ['pina', 150], ['nueces', 10]),
     // Tu pescado congelado del Mercadona, a la freidora de aire o al horno: sin sartén ni aceite
     cena: m('Pescado rebozado al huevo (congelado, freidora de aire) con batata y judías verdes', ['merluza-rebozada', 250], ['boniato', 100], ['judias-verdes', 75]),
   },
@@ -41,7 +41,7 @@ export const MENU_PLAN: Record<number, MenuDia> = {
     cena: m('Pechuga de pavo con boniato y calabacín al horno', ['pavo-crudo', 200], ['boniato', 100], ['calabacin', 75], AOVE),
   },
   3: {
-    desayuno: m('Cottage con tortitas de arroz, pavo en lonchas y naranja', ['cottage-sin-lactosa', 200], ['tortitas-arroz', 18], ['pavo-lonchas', 60], ['naranja', 180]),
+    desayuno: m('Cottage con tortitas de arroz, pavo en lonchas y naranja', ['cottage', 200], ['tortitas-arroz', 18], ['pavo-lonchas', 60], ['naranja', 180]),
     // Tu receta: pollo con curry, un poco de nata y pimentón dulce
     comida: m('Pollo al curry con patata, batata y zanahoria', ['pollo-crudo', 200], ['patata', 150], ['boniato', 100], ['zanahoria', 80], ['nata-sin-lactosa', 30]),
     snack: m('Yogur griego proteico con whey, fresas y chocolate 85 %', ['yogur-griego-proteico', 200], ['whey', 15], ['fresas', 150], ['chocolate-85', 15]),
@@ -52,7 +52,7 @@ export const MENU_PLAN: Record<number, MenuDia> = {
     comida: m('Bol de arroz con pollo especiado, judías verdes y zanahoria', ['arroz-basmati-crudo', 80], ['pollo-crudo', 200], ['judias-verdes', 75], ['zanahoria', 80], AOVE),
     snack: m('Atún al natural con tortitas de arroz y tomate', ['atun-natural', 56], ['tortitas-arroz', 18], ['tomate', 150]),
     // Tu cena favorita
-    cena: m('Batata rellena de carne picada y queso cottage', ['boniato', 150], ['carne-picada', 180], ['cottage-sin-lactosa', 100]),
+    cena: m('Batata rellena de carne picada y queso cottage', ['boniato', 150], ['carne-picada', 180], ['cottage', 100]),
   },
   5: {
     desayuno: m('Tortillas de maíz con 3 huevos revueltos, jamón serrano y tomate', ['tortillas-maiz', 50], ['huevo', 180], ['jamon-serrano', 40], ['tomate', 100]),
