@@ -48,7 +48,7 @@ export const MENU_PLAN: Record<number, MenuDia> = {
     cena: m('Revuelto de 3 huevos con gambas y espinacas + tortita de arroz', ['huevo', 180], ['gambas', 150], ['espinacas', 80], ['tortitas-arroz', 9], AOVE),
   },
   4: {
-    desayuno: m('Avena de la noche anterior con whey, fresas y crema de cacahuete', ['avena', 50], ['leche-sin-lactosa', 200], ['whey', 30], ['fresas', 100], ['mantequilla-cacahuete', 15]),
+    desayuno: m('Yogur griego con harina de avena, whey, fresas y crema de cacahuete', ['yogur-griego-proteico', 200], ['avena', 50], ['whey', 30], ['fresas', 100], ['mantequilla-cacahuete', 15]),
     comida: m('Bol de arroz con pollo especiado, judías verdes y zanahoria', ['arroz-basmati-crudo', 80], ['pollo-crudo', 200], ['judias-verdes', 75], ['zanahoria', 80], AOVE),
     snack: m('Atún al natural con tortitas de arroz y tomate', ['atun-natural', 56], ['tortitas-arroz', 18], ['tomate', 150]),
     // Tu cena favorita
