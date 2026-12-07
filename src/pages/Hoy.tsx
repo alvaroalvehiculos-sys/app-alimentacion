@@ -559,6 +559,11 @@ function BloqueComida(props: {
         <ul className="mt-2 divide-y divide-stone-200 dark:divide-neutral-800">
           {registros.map((r) => {
             const m = macrosDe(r.por100, r.gramos)
+            // Si lo apuntado son raciones enteras (1 porción, 2 huevos…), se puede sumar o quitar una de un toque
+            const racion = mapa.get(r.alimentoId)?.racion
+            const veces = racion ? r.gramos / racion.gramos : 0
+            const porRaciones = racion && veces >= 0.99 && Math.abs(veces - Math.round(veces)) < 0.02
+            const poner = (n: number) => db.registros.update(r.id!, { gramos: Math.round(n * racion!.gramos) })
             return (
               <li key={r.id} className="flex items-center gap-1">
                 <button className="min-h-12 flex-1 py-1.5 text-left" onClick={() => setEditando(r)} aria-label={`Editar ${r.nombre}`}>
@@ -567,6 +572,13 @@ function BloqueComida(props: {
                     {fmt(r.gramos)} g · {fmt(m.kcal)} kcal · <span className="font-semibold text-emerald-700 dark:text-emerald-400">P {fmt(m.prot)}</span> · HC {fmt(m.hc)} · G {fmt(m.grasa)}
                   </span>
                 </button>
+                {porRaciones && (
+                  <span className="flex shrink-0 items-center rounded-xl bg-stone-200/70 dark:bg-neutral-800" role="group" aria-label={`Raciones de ${r.nombre} (${racion.nombre})`}>
+                    <button className="min-h-11 w-10 text-xl font-semibold disabled:opacity-30" disabled={Math.round(veces) <= 1} onClick={() => poner(Math.round(veces) - 1)} aria-label="Quitar una">−</button>
+                    <span className="min-w-5 text-center text-sm font-bold tabular-nums" aria-live="polite">{Math.round(veces)}</span>
+                    <button className="min-h-11 w-10 text-xl font-semibold" onClick={() => poner(Math.round(veces) + 1)} aria-label="Añadir una más">+</button>
+                  </span>
+                )}
                 <button className="tenue min-h-11 w-10 text-lg" onClick={() => db.registros.delete(r.id!)} aria-label={`Borrar ${r.nombre}`}>✕</button>
               </li>
             )
