@@ -128,7 +128,7 @@ export const ALIMENTOS: Alimento[] = [
   a(CE, 'arroz-crudo', 'Arroz blanco (en crudo)', 360, 6.7, 79, 0.6, 1.3, '1 ración', 70, 'd'),
   a(CE, 'patata', 'Patata cocida', 87, 1.9, 18.2, 0.1, 1.8, '1 mediana', 170, 'd'),
   a(CE, 'boniato', 'Batata / boniato (asada o al microondas)', 90, 2, 17.4, 0.2, 3.3, '1 mediano', 150, 'd'),
-  a(CE, 'avena', 'Copos de avena', 379, 13.5, 58, 6.5, 10, '4 cucharadas', 40, 'd'),
+  a(CE, 'avena', 'Harina de avena', 379, 13.5, 58, 6.5, 10, '4 cucharadas', 40, 'd'),
   a(CE, 'quinoa', 'Quinoa cocida', 120, 4.4, 18.5, 1.9, 2.8, '1 ración', 150, 'd'),
   a(CE, 'pan-masa-madre', 'Pan de masa madre', 250, 8.5, 49, 1.2, 2.8, '1 rebanada', 40, 'du'),
   a(CE, 'pan-blanco', 'Pan blanco (barra)', 265, 8.5, 52, 1.6, 2.7, '1 trozo', 50),

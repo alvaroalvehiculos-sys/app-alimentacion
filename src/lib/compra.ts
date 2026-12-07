@@ -91,7 +91,7 @@ export const FORMATOS: Record<string, Formato> = {
   'arroz-basmati-crudo': f('paquete de 1 kg', 'paquetes de 1 kg', 1000), 'arroz-crudo': f('paquete de 1 kg', 'paquetes de 1 kg', 1000),
   'quinoa-cruda': f('paquete de 500 g', 'paquetes de 500 g', 500),
   'pasta-cruda': f('paquete de 500 g', 'paquetes de 500 g', 500),
-  avena: f('paquete de 500 g', 'paquetes de 500 g', 500),
+  avena: f('bolsa de 1 kg', 'bolsas de 1 kg', 1000, 'si te queda en casa, no hace falta'),
   'tortitas-arroz': f('paquete (unas 12 tortitas)', 'paquetes (unas 12 tortitas)', 110),
   'tortitas-maiz': f('paquete (unas 12 tortitas)', 'paquetes (unas 12 tortitas)', 110),
   'tortillas-maiz': f('paquete de 8 tortillas', 'paquetes de 8 tortillas', 200),

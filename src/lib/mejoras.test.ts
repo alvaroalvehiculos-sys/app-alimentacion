@@ -154,8 +154,8 @@ describe('recetas', () => {
     const bol = PLATOS.find((p) => p.id === 'd-queso-batido')!
     const pasos = recetaDe(bol, bol.items, cat).pasos.join(' ')
     expect(pasos).toMatch(/Echa 300 g de queso fresco batido 0 % en un bol/)
-    expect(pasos).toMatch(/40 g de copos de avena \(4 cucharadas soperas\)/)
-    expect(pasos).toMatch(/sin cocer/)
+    expect(pasos).toMatch(/40 g de harina de avena \(4 cucharadas soperas\)/)
+    expect(pasos).toMatch(/reposar 10 min/)
     for (const p of PLATOS) expect(recetaDe(p, p.items, cat).pasos.join(' '), p.nombre).not.toMatch(/el líquido|undefined|NaN/)
     const curry = diaDePlan('2026-12-23')
     if (curry?.tipo !== 'menu') throw new Error('debería ser menú')

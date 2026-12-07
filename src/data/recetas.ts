@@ -197,7 +197,7 @@ A_MANO['plan-3-comida'] = {
 A_MANO['plan-4-cena'] = A_MANO['n-batata-cottage-picada']
 const TORTITAS: Receta = {
   pasos: [
-    'En el vaso de la batidora: la avena, las claras (de brik es lo más cómodo: 200 ml son unas 6 claras), el huevo si el plato lo lleva y medio plátano. Tritura 20 segundos hasta que quede una masa líquida y sin grumos.',
+    'En un bol: la harina de avena, las claras (de brik es lo más cómodo: 200 ml son unas 6 claras), el huevo si el plato lo lleva y medio plátano aplastado con un tenedor. Bate con el tenedor 1 min hasta que quede una masa líquida y sin grumos (con batidora, 10 segundos). Al ser harina, no hace falta triturar.',
     'Sartén antiadherente a fuego medio con unas gotas de aceite repartidas con papel de cocina. Espera 1 min a que caliente.',
     'Echa un cucharón de masa (una tortita del tamaño de la palma de la mano). Cuando salgan burbujitas por arriba, a los 1–2 min, dale la vuelta con una espátula y 1 min más. Repite hasta acabar la masa: salen 3 o 4.',
     'Encima: el resto del plátano en rodajas y lo demás que lleve el plato (crema de cacahuete, arándanos).',
@@ -240,28 +240,31 @@ function recetaBase(plato: Plato, items: ItemPlato[], cat: Catalogo): Receta {
   const liquido = ids.find((id) => LIQUIDOS.includes(id))
   const seCocina = ids.some((id) => METODO[id])
 
-  if (hay('whey') && liquido && !hay('avena', 'crema-arroz') && !base) {
+  const esBatido = /batido/i.test(plato.nombre) || liquido === 'kefir'
+  if (hay('whey') && liquido && !base && (esBatido || !hay('avena', 'crema-arroz'))) {
     // Batido
     const fruta = usar(...ENCIMA)
     usar('whey', liquido)
-    pasos.push(`En el vaso de la batidora (o en una coctelera, si no lleva fruta): ${g(liquido)} ml de ${nombreDe(liquido)}, ${g('whey')} g de whey (un cazo raso son unos 30 g)${fruta.length ? ` y ${lista(fruta.map(frio))}` : ''}.`)
+    const avena = usar('avena').length ? `, ${medida(g('avena'), 10, 'harina de avena')}` : ''
+    pasos.push(`En el vaso de la batidora (o en una coctelera, si no lleva fruta): ${g(liquido)} ml de ${nombreDe(liquido)}, ${g('whey')} g de whey (un cazo raso son unos 30 g)${avena}${fruta.length ? ` y ${lista(fruta.map(frio))}` : ''}.`)
     pasos.push('Bate 30 segundos, hasta que no queden grumos. Tómatelo en el momento, o llévatelo en una botella y agítalo antes de beber.')
+    if (avena) pasos.push('La harina de avena aquí va sin cocinar. Si notas que te hincha, déjalo reposar 10 min antes de beberlo o quita la avena de este batido.')
   } else if (hay('avena', 'crema-arroz') && liquido && !base) {
     // Gachas
     const cereal = hay('avena') ? 'avena' : 'crema-arroz'
     usar(cereal, liquido, 'whey')
-    pasos.push(`En un bol hondo y grande (sube al calentarse): ${cereal === 'avena' ? medida(g(cereal), 10, 'copos de avena') : `${g(cereal)} g de crema de arroz`} y ${g(liquido)} ml de ${nombreDe(liquido)}. Remueve.`)
-    pasos.push('Al microondas a máxima potencia 1 min; saca, remueve y 1 min más. Tiene que quedar espeso, como una papilla. Si está muy seco, añade un chorrito de leche.')
+    pasos.push(`En un bol hondo y grande (sube al calentarse): ${cereal === 'avena' ? medida(g(cereal), 10, 'harina de avena') : `${g(cereal)} g de crema de arroz`} y ${g(liquido)} ml de ${nombreDe(liquido)}. ${cereal === 'avena' ? 'Echa primero la harina y la leche poco a poco, removiendo con un tenedor para que no queden grumos.' : 'Remueve.'}`)
+    pasos.push(cereal === 'avena' ? 'Al microondas a máxima potencia 1 min; saca y remueve bien. Si sigue líquido, 30 segundos más. Con harina espesa enseguida: tiene que quedar como una crema. Si está muy seco, añade un chorrito de leche. Así, cocinada, es como mejor sienta.' : 'Al microondas a máxima potencia 1 min; saca, remueve y 1 min más. Tiene que quedar espeso, como una papilla. Si está muy seco, añade un chorrito de leche.')
     if (hay('whey')) pasos.push(`Ahora, ya fuera del microondas, echa ${g('whey')} g de whey (un cazo raso son unos 30 g) y remueve hasta que se deshaga. Siempre después de calentar: si lo calientas con el whey dentro, se hacen grumos.`)
     const fruta = usar(...ENCIMA)
     if (fruta.length) pasos.push(`Por encima: ${lista(fruta.map(frio))}.`)
-    pasos.push('Sin microondas: mezcla lo mismo en un bote con tapa la noche anterior, a la nevera, y por la mañana te lo comes frío.')
+    pasos.push('Sin microondas: mezcla lo mismo en un bote con tapa la noche anterior, a la nevera, y por la mañana te lo comes frío. El remojo de toda la noche ablanda la avena y sienta mejor que recién mezclada.')
   } else if (base && !ids.some((id) => METODO[id] && !['avena', 'whey'].includes(id))) {
     // Bol frío de yogur, skyr, queso batido o cottage
     usar(base)
     pasos.push(`Echa ${g(base)} g de ${nombreDe(base)} en un bol${g(base) >= 300 ? ' grande' : ''} (o en un bote con tapa si te lo llevas).`)
     if (usar('whey').length) pasos.push(`Añade ${g('whey')} g de whey (un cazo raso son unos 30 g; medio cazo, 15 g) y remueve con una cuchara hasta que no queden grumos.`)
-    if (usar('avena').length) pasos.push(`Añade ${medida(g('avena'), 10, 'copos de avena')} y remueve. Van tal cual, sin cocer: no hace falta leche ni microondas. Si los quieres más blandos, déjalo reposar 5 min.`)
+    if (usar('avena').length) pasos.push(`Añade ${medida(g('avena'), 10, 'harina de avena')} y remueve hasta que no se vea polvo suelto. Déjalo reposar 10 min antes de comer (o prepáralo la noche antes y a la nevera): remojada sienta mejor que recién echada. Si aun así te hincha, caliéntala antes 1 min al microondas con 3 cucharadas de agua o leche y échala ya hecha.`)
     const fruta = usar(...ENCIMA)
     if (fruta.length) pasos.push(`Por encima: ${lista(fruta.map(frio))}.`)
   } else {
