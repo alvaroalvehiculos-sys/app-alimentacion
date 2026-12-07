@@ -32,7 +32,7 @@ interface Tarjeta {
 const VASO_ML = 250
 const NIVELES_HINCHAZON = ['Nada', 'Poca', 'Algo', 'Bastante', 'Mucha']
 
-export default function Hoy(props: {
+type PropsHoy = {
   perfil: Perfil
   fecha: string
   hoy: string
@@ -40,7 +40,109 @@ export default function Hoy(props: {
   onFecha: (f: string) => void
   onAnadir: (c: Comida) => void
   onCompra: () => void
-}) {
+}
+
+/**
+ * Los días son páginas puestas una al lado de otra: la de ayer a la izquierda y la de mañana a la derecha.
+ * Al deslizar se mueven todas a la vez, así la siguiente ya asoma mientras arrastras.
+ */
+export default function Hoy(props: PropsHoy) {
+  const { fecha, hoy, onFecha } = props
+  const esHoy = fecha === hoy
+  const tira = useRef<HTMLDivElement>(null)
+  const toque = useRef<{ x: number; y: number; eje: 'x' | 'y' | null } | null>(null)
+  const pasando = useRef(false)
+  const ancho = () => (tira.current?.offsetWidth ?? window.innerWidth) + HUECO
+
+  const mover = (x: number, suave: boolean) => {
+    const el = tira.current
+    if (!el) return
+    el.dataset.mov = '1'
+    el.style.transition = suave ? `transform ${PASO_MS}ms ease-out` : 'none'
+    el.style.transform = `translateX(${x}px)`
+  }
+  // Sin transform al acabar: si se queda puesto, las hojas que salen desde abajo se descolocan
+  const limpiar = () => {
+    const el = tira.current
+    if (!el) return
+    el.style.transform = el.style.transition = ''
+    delete el.dataset.mov
+  }
+  const volver = () => {
+    mover(0, true)
+    setTimeout(() => !toque.current && !pasando.current && limpiar(), PASO_MS + 20)
+  }
+  /** dir −1: día anterior · +1: día siguiente */
+  const pasar = (dir: number) => {
+    if (pasando.current) return
+    if (dir > 0 && esHoy) return volver()
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return onFecha(sumarDias(fecha, dir))
+    pasando.current = true
+    mover(-dir * ancho(), true)
+    setTimeout(() => onFecha(sumarDias(fecha, dir)), PASO_MS + 10)
+  }
+  // Ya ha cambiado el día: la página que acaba de entrar pasa a ser la del centro, sin salto
+  useLayoutEffect(() => {
+    pasando.current = false
+    limpiar()
+  }, [fecha])
+
+  const alTocar = (e: React.TouchEvent) => {
+    const el = e.target as HTMLElement
+    // Ni en las hojas, ni en los carruseles que ya se deslizan de lado, ni al mover un control
+    const libre = !pasando.current && e.touches.length === 1 && !el.closest('[role=dialog], .overflow-x-auto, input, textarea, select')
+    toque.current = libre ? { x: e.touches[0].clientX, y: e.touches[0].clientY, eje: null } : null
+  }
+  const alMover = (e: React.TouchEvent) => {
+    const t = toque.current
+    if (!t) return
+    const dx = e.touches[0].clientX - t.x
+    const dy = e.touches[0].clientY - t.y
+    if (!t.eje && Math.abs(dx) + Math.abs(dy) > 12) t.eje = Math.abs(dx) > Math.abs(dy) * 1.5 ? 'x' : 'y'
+    // Hacia mañana no hay página: se resiste
+    if (t.eje === 'x') mover(dx < 0 && esHoy ? dx / 5 : dx, false)
+  }
+  const alSoltar = (e: React.TouchEvent) => {
+    const t = toque.current
+    toque.current = null
+    if (!t || t.eje !== 'x') return
+    const dx = e.changedTouches[0].clientX - t.x
+    if (Math.abs(dx) < 70) volver()
+    else pasar(dx > 0 ? -1 : 1)
+  }
+  const alCancelar = () => {
+    if (toque.current?.eje === 'x') volver()
+    toque.current = null
+  }
+
+  const paginas = [sumarDias(fecha, -1), fecha, ...(esHoy ? [] : [sumarDias(fecha, 1)])]
+  return (
+    <div className="-mx-3 overflow-clip px-3" onTouchStart={alTocar} onTouchMove={alMover} onTouchEnd={alSoltar} onTouchCancel={alCancelar}>
+      <div ref={tira} className="group relative min-h-[75dvh] touch-pan-y">
+        {paginas.map((f) => {
+          const lado = f < fecha ? 'ant' : f > fecha ? 'sig' : null
+          return (
+            <div
+              key={f}
+              inert={lado !== null}
+              aria-hidden={lado !== null}
+              className={lado ? 'invisible absolute top-0 w-full group-data-[mov]:visible' : ''}
+              style={lado === 'ant' ? { right: `calc(100% + ${HUECO}px)` } : lado === 'sig' ? { left: `calc(100% + ${HUECO}px)` } : undefined}
+            >
+              <DiaHoy {...props} fecha={f} onPasar={pasar} />
+            </div>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
+const PASO_MS = 220
+/** Separación entre una página y la de al lado */
+const HUECO = 24
+
+function DiaHoy(props: PropsHoy & { onPasar: (dir: number) => void }) {
   const { perfil, fecha, hoy, onFecha } = props
   const { mapa } = useCatalogo()
   const registros = useLiveQuery(() => db.registros.where('fecha').equals(fecha).sortBy('ts'), [fecha]) ?? []
@@ -86,77 +188,10 @@ export default function Hoy(props: {
   // Productos que añadiste tú a la lista de la compra para este día
   const extras = useExtras().filter((e) => e.fecha === fecha && e.alimento && e.comida && mapa.has(e.alimento))
 
-  // Pasar de día como quien pasa una página: la hoja sigue al dedo, sale por un lado y la nueva entra por el otro
-  const hoja = useRef<HTMLDivElement>(null)
-  const toque = useRef<{ x: number; y: number; eje: 'x' | 'y' | null } | null>(null)
-  const entra = useRef(0)
-  const mover = (x: number, suave: boolean) => {
-    const el = hoja.current
-    if (!el) return
-    el.style.transition = suave ? 'transform 180ms ease-out, opacity 180ms ease-out' : 'none'
-    el.style.transform = `translateX(${x}px)`
-    el.style.opacity = String(Math.max(0.25, 1 - Math.abs(x) / 500))
-  }
-  const soltar = () => {
-    mover(0, true)
-    // Sin transform al acabar: si se queda puesto, las hojas que salen desde abajo se descolocan
-    setTimeout(() => {
-      const el = hoja.current
-      if (el && !toque.current) el.style.transform = el.style.transition = el.style.opacity = ''
-    }, 200)
-  }
-  /** dir −1: día anterior · +1: día siguiente */
-  const pasar = (dir: number) => {
-    if (dir > 0 && esHoy) return soltar()
-    const quieto = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    if (quieto) return onFecha(sumarDias(fecha, dir))
-    mover(-dir * window.innerWidth, true)
-    setTimeout(() => {
-      entra.current = dir
-      onFecha(sumarDias(fecha, dir))
-    }, 150)
-  }
-  useLayoutEffect(() => {
-    const dir = entra.current
-    entra.current = 0
-    if (!dir || !hoja.current) return
-    mover(dir * window.innerWidth, false)
-    void hoja.current.offsetWidth
-    soltar()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fecha])
-
-  const alTocar = (e: React.TouchEvent) => {
-    const el = e.target as HTMLElement
-    // Ni en las hojas, ni en los carruseles que ya se deslizan de lado, ni al mover un control
-    const libre = e.touches.length === 1 && !el.closest('[role=dialog], .overflow-x-auto, input, textarea, select')
-    toque.current = libre ? { x: e.touches[0].clientX, y: e.touches[0].clientY, eje: null } : null
-  }
-  const alMover = (e: React.TouchEvent) => {
-    const t = toque.current
-    if (!t) return
-    const dx = e.touches[0].clientX - t.x
-    const dy = e.touches[0].clientY - t.y
-    if (!t.eje && Math.abs(dx) + Math.abs(dy) > 12) t.eje = Math.abs(dx) > Math.abs(dy) * 1.5 ? 'x' : 'y'
-    // Hacia mañana no hay página: se resiste
-    if (t.eje === 'x') mover(dx < 0 && esHoy ? dx / 5 : dx, false)
-  }
-  const alSoltar = (e: React.TouchEvent) => {
-    const t = toque.current
-    toque.current = null
-    if (!t || t.eje !== 'x') return
-    const dx = e.changedTouches[0].clientX - t.x
-    if (Math.abs(dx) < 70) soltar()
-    else pasar(dx > 0 ? -1 : 1)
-  }
-  const alCancelar = () => {
-    if (toque.current?.eje === 'x') soltar()
-    toque.current = null
-  }
+  const pasar = props.onPasar
 
   return (
-    <div className="overflow-x-clip" onTouchStart={alTocar} onTouchMove={alMover} onTouchEnd={alSoltar} onTouchCancel={alCancelar}>
-    <div ref={hoja} className="min-h-[75dvh] touch-pan-y space-y-3">
+    <div className="space-y-3">
       <header className="flex items-center justify-between gap-2 px-1">
         <button className="btn-suave w-11 !px-0 text-xl" onClick={() => pasar(-1)} aria-label="Día anterior">‹</button>
         <div className="text-center">
@@ -338,7 +373,6 @@ export default function Hoy(props: {
 
       <Hinchazon fecha={fecha} dia={dia} />
       <Consejo fecha={fecha} />
-    </div>
     </div>
   )
 }
@@ -741,9 +775,9 @@ function Hinchazon({ fecha, dia }: { fecha: string; dia: Dia | undefined }) {
           )
         })}
       </div>
-      <label className="etiqueta mt-3" htmlFor="nota-dia">Nota (opcional)</label>
+      <label className="etiqueta mt-3" htmlFor={`nota-dia-${fecha}`}>Nota (opcional)</label>
       <textarea
-        id="nota-dia"
+        id={`nota-dia-${fecha}`}
         className="campo py-2"
         rows={2}
         placeholder="Cómo te has sentido, qué te ha sentado mal…"
