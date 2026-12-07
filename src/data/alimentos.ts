@@ -243,6 +243,10 @@ export const ALIMENTOS: Alimento[] = [
   a(O, 'tortilla-patatas', 'Tortilla de patatas', 170, 6, 11, 11.5, 1.2, '1 pincho', 150),
   // Platos hechos y de bar (valores orientativos: cambian mucho según quién los haga)
   a(O, 'empanada-atun', 'Empanada de atún (aprox.)', 270, 9, 28, 13, 1.5, '1 porción', 150, 'h'),
+  // La de casa: 2 láminas de hojaldre, 2 botes de fritada de pisto, 3 latas de atún al natural, 3 huevos cocidos y aceitunas rellenas; cortada en 8
+  a(O, 'empanada-atun-casera', 'Tu empanada de atún con pisto (hojaldre)', 199, 6.8, 15.5, 11.9, 1.3, '1 porción (de 8)', 190, 'h'),
+  a(O, 'pisto', 'Fritada de pisto (bote)', 80, 1.3, 7.5, 4.8, 1.6, '1 bote', 400),
+  a(O, 'aceitunas-anchoa', 'Aceitunas rellenas de anchoa', 150, 1.3, 0.5, 15.5, 2.5, '10 aceitunas', 40),
   a(O, 'empanada-carne', 'Empanada de carne (aprox.)', 285, 10, 27, 15, 1.5, '1 porción', 150, 'h'),
   a(O, 'bocadillo-jamon', 'Bocadillo de jamón serrano (aprox.)', 250, 13, 32, 7, 2, '1 bocadillo', 200, 'h'),
   a(O, 'bocadillo-lomo', 'Bocadillo de lomo (aprox.)', 245, 14, 29, 8, 2, '1 bocadillo', 220, 'h'),

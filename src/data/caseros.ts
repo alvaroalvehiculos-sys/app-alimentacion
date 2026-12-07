@@ -14,7 +14,8 @@ interface Casero {
 
 const CASEROS: Casero[] = [
   { nombre: 'Empanada de atún', claves: [['empanada', 'atun'], ['empanada', 'bonito'], ['empanada']], porciones: 8,
-    ing: [['masa-empanada', 500], ['atun-aceite', 240], ['tomate-frito', 200], ['cebolla', 150], ['pimiento-rojo', 150], ['huevo', 120], ['aceite-oliva', 20]] },
+    // Como la haces tú: hojaldre, fritada de pisto, atún al natural, huevo cocido y aceitunas rellenas
+    ing: [['masa-hojaldre', 460], ['pisto', 800], ['atun-natural', 168], ['huevo', 180], ['aceitunas-anchoa', 45]] },
   { nombre: 'Empanada de carne', claves: [['empanada', 'carne'], ['empanada', 'picada'], ['empanada', 'ternera']], porciones: 8,
     ing: [['masa-empanada', 500], ['carne-picada', 400], ['tomate-frito', 200], ['cebolla', 150], ['pimiento-rojo', 100], ['huevo', 60], ['aceite-oliva', 20]] },
   { nombre: 'Empanada de pollo', claves: [['empanada', 'pollo']], porciones: 8,
