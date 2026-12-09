@@ -178,7 +178,7 @@ export default function Ajustes({ perfil }: { perfil: Perfil }) {
       <p className="tenue px-1 text-xs leading-relaxed">
         Esta app es orientativa y no sustituye a un médico o nutricionista. Si la hinchazón es persistente o dolorosa, consúltalo.
       </p>
-      <p className="tenue px-1 text-[11px]">Proteína &amp; Barriga Plana · v1.0 · Valores nutricionales aproximados (BEDCA / USDA).</p>
+      <p className="tenue px-1 text-[11px]">Véncete · v1.0 · Valores nutricionales aproximados (BEDCA / USDA).</p>
     </div>
   )
 }

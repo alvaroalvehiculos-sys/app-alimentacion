@@ -12,7 +12,7 @@ export default function Inicio() {
   return (
     <div className="mx-auto min-h-dvh max-w-md px-3 pb-10 pt-[calc(1.5rem+env(safe-area-inset-top))]">
       <header className="mb-5 px-1">
-        <p className="text-sm font-semibold text-emerald-700 dark:text-emerald-400">Proteína &amp; Barriga Plana</p>
+        <p className="text-sm font-semibold text-emerald-700 dark:text-emerald-400">Véncete</p>
         <p className="mt-2 rounded-2xl bg-emerald-600 p-4 text-lg font-bold leading-snug text-white">«{FRASE_DE_ESTA_VEZ}»</p>
         <h1 className="mt-4 text-2xl font-extrabold leading-tight">Dime a dónde quieres llegar</h1>
         <p className="tenue mt-1 text-sm">

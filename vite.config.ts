@@ -27,8 +27,8 @@ export default defineConfig(({ mode }) => ({
       registerType: 'autoUpdate',
       includeAssets: ['icono-v3.svg', 'icono-180-v3.png'],
       manifest: {
-        name: 'Proteína & Barriga Plana',
-        short_name: 'Proteína',
+        name: 'Véncete',
+        short_name: 'Véncete',
         description: 'Control alimenticio personal: proteína, déficit moderado y menos hinchazón.',
         lang: 'es',
         start_url: '.',
