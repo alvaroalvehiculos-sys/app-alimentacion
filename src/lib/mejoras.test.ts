@@ -318,3 +318,19 @@ describe('batata hecha para la semana', () => {
     expect(recetaDe(sin, sin.items, c).tanda).toBeUndefined()
   })
 })
+
+describe('apuntar a ojo', () => {
+  it('encuentra lo imprevisto por el nombre, aunque se escriba con otras palabras', async () => {
+    const { buscarAOjo, gramosAOjo, A_OJO_GENERICOS } = await import('./aojo')
+    const todos = [...cat.values()]
+    expect(buscarAOjo('me he comido un burrito en un mexicano', todos)[0].id).toBe('burrito')
+    expect(buscarAOjo('salchichas con salsa', todos)[0].id).toBe('salchichas-salsa')
+    expect(buscarAOjo('pizza', todos)[0].id).toBe('pizza')
+    expect(buscarAOjo('unos tacos', todos)[0].id).toBe('tacos')
+    expect(buscarAOjo('xyzzy', todos)).toEqual([])
+    expect(buscarAOjo('de la', todos)).toEqual([])
+    for (const id of A_OJO_GENERICOS) expect(cat.has(id), id).toBe(true)
+    expect(gramosAOjo(cat.get('burrito')!, 0.6)).toBe(210)
+    expect(gramosAOjo(cat.get('burrito')!, 1.5)).toBe(530)
+  })
+})

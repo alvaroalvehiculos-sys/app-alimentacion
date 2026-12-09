@@ -13,6 +13,7 @@ import { useCatalogo, useCopia, useGustos, useModoObjetivos, usePlanActivo } fro
 import { estadoNutriente, macrosDe, textoAyuda, totalRegistros } from '../lib/calculo'
 import { paraDescongelar, textoDescongelar } from '../lib/descongelar'
 import { fechaLarga, numeroDia, sumarDias } from '../lib/fechas'
+import { A_OJO_GENERICOS, buscarAOjo, gramosAOjo, palabrasClave, TAMANOS } from '../lib/aojo'
 import { useMenuDias } from '../menu'
 import {
   avisoProteina, COMIDAS_FUERA, escalarPlato, filtrarPlatos, hinchazonReciente, metaCena, metaComida, metaRestante, PROTEINA_EN_RUTA,
@@ -588,9 +589,7 @@ function BloqueComida(props: {
 
       <div className="mt-3 flex flex-wrap gap-2">
         <button className="btn-suave flex-1" onClick={props.onAnadir}>+ Añadir</button>
-        {!hayApuntes && (comida === 'comida' || comida === 'cena') && (
-          <button className="btn-suave" onClick={() => setComoFuera(true)}>🍴 Como fuera</button>
-        )}
+        <button className="btn-suave" onClick={() => setComoFuera(true)}>✍ A ojo</button>
         {!hayApuntes && props.deAyer.length > 0 && (
           <button
             className="btn-suave"
@@ -628,39 +627,67 @@ function BloqueComida(props: {
           }}
         />
       )}
-      {comoFuera && (
-        <Hoja titulo={`${NOMBRE_COMIDA[comida]} fuera de casa`} onCerrar={() => setComoFuera(false)}>
-          <p className="tenue mb-2 text-sm">Elige lo que más se parezca. Lo apunto y reajusto el resto del día para compensar.</p>
-          <ul className="space-y-2">
-            {COMIDAS_FUERA.map((id) => {
-              const a = mapa.get(id)
-              if (!a) return null
-              const m = macrosDe(a, a.racion.gramos)
-              return (
-                <li key={id}>
-                  <button
-                    className="w-full rounded-xl bg-stone-100 p-3 text-left dark:bg-neutral-800"
-                    onClick={async () => {
-                      await apuntar(fecha, comida, a, a.racion.gramos)
-                      setComoFuera(false)
-                      avisar('Apuntado. He reajustado el resto del día')
-                    }}
-                  >
-                    <span className="block text-sm font-semibold leading-snug">{a.nombre.replace(/^Fuera: /, '').replace(' (aprox.)', '').replace(/^./, (x) => x.toUpperCase())}</span>
-                    <span className="tabular-nums text-xs">
-                      <b>{fmt(m.kcal)} kcal</b> · <b className="text-emerald-700 dark:text-emerald-400">P {fmt(m.prot)} g</b>
-                    </span>
-                  </button>
-                </li>
-              )
-            })}
-          </ul>
-          <p className="tenue mt-3 text-xs">Son valores aproximados. Si sabes lo que has comido, es más exacto apuntarlo con «+ Añadir».</p>
-        </Hoja>
-      )}
+      {comoFuera && <HojaAOjo comida={comida} fecha={fecha} mapa={mapa} onCerrar={() => setComoFuera(false)} />}
       {verReceta && recomendado && <HojaReceta rec={recomendado} mapa={mapa} onCerrar={() => setVerReceta(false)} />}
       {guardando && <GuardarHabitual comida={comida} registros={registros} onCerrar={() => setGuardando(false)} />}
     </section>
+  )
+}
+
+/** Apuntar algo imprevisto sin saber cantidades: se escribe qué ha sido y se elige el tamaño */
+function HojaAOjo({ comida, fecha, mapa, onCerrar }: { comida: Comida; fecha: string; mapa: Map<string, Alimento>; onCerrar: () => void }) {
+  const [texto, setTexto] = useState('')
+  const todos = useMemo(() => [...mapa.values()], [mapa])
+  const encontrados = useMemo(() => buscarAOjo(texto, todos), [texto, todos])
+  const escrito = palabrasClave(texto).length > 0
+  const lista = escrito
+    ? [...encontrados, ...A_OJO_GENERICOS.slice(1).map((id) => mapa.get(id)!)]
+    : [...A_OJO_GENERICOS, ...COMIDAS_FUERA].map((id) => mapa.get(id)!)
+  const limpio = (n: string) => n.replace(/^(Fuera|A ojo): /, '').replace(' (aprox.)', '').replace(/^./, (x) => x.toUpperCase())
+  return (
+    <Hoja titulo={`${NOMBRE_COMIDA[comida]} a ojo`} onCerrar={onCerrar}>
+      <p className="tenue mb-2 text-sm">Escribe lo que ha sido y elige cuánto. No hace falta pesar nada: lo apunto aproximado y reajusto el resto del día.</p>
+      <label className="etiqueta" htmlFor="a-ojo">¿Qué has comido?</label>
+      <input id="a-ojo" className="campo" type="search" enterKeyHint="search" placeholder="burrito, salchichas con salsa, pizza…" value={texto} onChange={(e) => setTexto(e.target.value)} />
+      {escrito && encontrados.length === 0 && (
+        <p className="mt-3 rounded-xl bg-amber-100 p-3 text-sm text-amber-900 dark:bg-amber-950/70 dark:text-amber-100">No tengo «{texto.trim()}». Elige el tamaño de la comida y vale igual:</p>
+      )}
+      {escrito && encontrados.length > 0 && <p className="tenue mt-3 text-xs font-semibold uppercase tracking-wide">Lo que más se parece</p>}
+      <ul className="mt-2 space-y-2">
+        {lista.filter(Boolean).map((a, i) => {
+          const generico = A_OJO_GENERICOS.includes(a.id)
+          return (
+            <li key={a.id} className="rounded-xl bg-stone-100 p-3 dark:bg-neutral-800">
+              {escrito && generico && i === encontrados.length && encontrados.length > 0 && <p className="tenue mb-1 text-[11px] font-semibold uppercase tracking-wide">O solo el tamaño</p>}
+              <p className="text-sm font-semibold leading-snug">{limpio(a.nombre)}</p>
+              <p className="tenue text-xs">Normal = {a.racion.nombre}</p>
+              <div className="mt-2 grid grid-cols-3 gap-2">
+                {TAMANOS.map((t) => {
+                  const g = gramosAOjo(a, t.factor)
+                  const m = macrosDe(a, g)
+                  return (
+                    <button
+                      key={t.id}
+                      className={`rounded-lg px-1 py-2 text-center ${t.id === 'normal' ? 'bg-emerald-600 text-white' : 'bg-white dark:bg-neutral-700'}`}
+                      aria-label={`${limpio(a.nombre)}: ${t.nombre}, ${fmt(m.kcal)} kcal`}
+                      onClick={async () => {
+                        await apuntar(fecha, comida, a, g)
+                        onCerrar()
+                        avisar(`Apuntado a ojo: ${fmt(m.kcal)} kcal y ${fmt(m.prot)} g de proteína`)
+                      }}
+                    >
+                      <span className="block text-sm font-semibold">{t.nombre}</span>
+                      <span className="block tabular-nums text-[11px] opacity-80">{fmt(m.kcal)} kcal · P {fmt(m.prot)}</span>
+                    </button>
+                  )
+                })}
+              </div>
+            </li>
+          )
+        })}
+      </ul>
+      <p className="tenue mt-3 text-xs">Son valores aproximados. Si luego sabes más, toca el apunte y corrige los gramos.</p>
+    </Hoja>
   )
 }
 
