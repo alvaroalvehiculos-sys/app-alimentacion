@@ -13,7 +13,7 @@ import { useCatalogo, useCopia, useGustos, useModoObjetivos, usePlanActivo } fro
 import { estadoNutriente, macrosDe, textoAyuda, totalRegistros } from '../lib/calculo'
 import { paraDescongelar, textoDescongelar } from '../lib/descongelar'
 import { fechaLarga, numeroDia, sumarDias } from '../lib/fechas'
-import { evitaHinchazon, FRASE_DE_ESTA_VEZ, nombresMetas } from '../lib/metas'
+import { evitaHinchazon, FRASE_DE_ESTA_VEZ } from '../lib/metas'
 import SelectorMetas from '../components/SelectorMetas'
 import { A_OJO_GENERICOS, buscarAOjo, gramosAOjo, palabrasClave, TAMANOS } from '../lib/aojo'
 import { useMenuDias } from '../menu'
@@ -752,14 +752,13 @@ function Descongelar({ perfil, hoy, hora }: { perfil: Perfil; hoy: string; hora:
 function Animo({ perfil }: { perfil: Perfil }) {
   const [eligiendo, setEligiendo] = useState(!perfil.metas?.length)
   const [metas, setMetas] = useState<Meta[]>(perfil.metas ?? [])
-  const nombres = nombresMetas(perfil.metas)
   return (
     <>
     <div className="rounded-2xl bg-emerald-600 p-4 text-white">
       <p className="text-base font-bold leading-snug">«{FRASE_DE_ESTA_VEZ}»</p>
-      <button className="mt-2 text-left text-xs font-medium text-emerald-50 underline-offset-2" onClick={() => { setMetas(perfil.metas ?? []); setEligiendo(true) }}>
-        {nombres.length ? <>Tus objetivos: {nombres.join(' · ')} <span className="underline">Cambiar</span></> : <span className="underline">Elige tus objetivos</span>}
-      </button>
+      {!perfil.metas?.length && (
+        <button className="mt-2 text-left text-xs font-medium text-emerald-50 underline" onClick={() => setEligiendo(true)}>Elige tus objetivos</button>
+      )}
     </div>
       {eligiendo && (
         <Hoja titulo="¿Cuáles son tus objetivos?" onCerrar={() => setEligiendo(false)}>
@@ -770,7 +769,7 @@ function Animo({ perfil }: { perfil: Perfil }) {
             onClick={async () => {
               await guardarPerfil({ ...perfil, metas })
               setEligiendo(false)
-              avisar('Objetivos guardados. He ajustado tus recomendaciones')
+              avisar('Objetivos guardados. Puedes cambiarlos en Ajustes')
             }}
           >
             Guardar mis objetivos
