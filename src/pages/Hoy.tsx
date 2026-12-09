@@ -284,6 +284,7 @@ function DiaHoy(props: PropsHoy & { onPasar: (dir: number) => void }) {
         </div>
       )}
       {esHoy && <Descongelar perfil={perfil} hoy={hoy} hora={hora} />}
+      {esHoy && <FotosDelMes hoy={hoy} />}
       {esHoy && <AvisoCopia />}
 
       {evitar && (
@@ -739,6 +740,52 @@ function Descongelar({ perfil, hoy, hora }: { perfil: Perfil; hoy: string; hora:
         <b>❄ Para mañana:</b>{' '}
         {manana.length ? `saca esta noche del congelador ${textoDescongelar(manana)}.` : 'no hay nada que descongelar.'}
       </p>
+    </div>
+  )
+}
+
+/** El día 1 de cada mes (y hasta el 5, por si se pasa): recordatorio de hacerse las fotos de progreso */
+function FotosDelMes({ hoy }: { hoy: string }) {
+  const mes = hoy.slice(0, 7)
+  const [hecho, setHecho] = useState(() => localStorage.getItem('fotosMes') === mes)
+  const [info, setInfo] = useState(false)
+  if (hecho || Number(hoy.slice(8, 10)) > 5) return null
+  return (
+    <div className="rounded-2xl bg-violet-100 p-3 text-sm text-violet-950 dark:bg-violet-950/50 dark:text-violet-100" role="status">
+      <div className="flex items-start gap-2">
+        <p className="flex-1">
+          <b>📸 Fotos del mes.</b> Empieza un mes nuevo: hazte hoy tus fotos para ver cómo vas cambiando.
+        </p>
+        <button
+          className="chip shrink-0 bg-white/70 !px-3 !py-1.5 !text-xs font-semibold text-violet-900 dark:bg-violet-900 dark:text-violet-100"
+          aria-expanded={info}
+          onClick={() => setInfo((v) => !v)}
+        >
+          ⓘ Info
+        </button>
+      </div>
+      {info && (
+        <ul className="mt-2 list-disc space-y-1 pl-5 text-[13px] leading-snug">
+          <li>Siempre en el mismo sitio y con la misma luz (mejor de día, frente a una ventana).</li>
+          <li>A la misma hora: por la mañana, en ayunas y después de ir al baño.</li>
+          <li>Tres fotos: de frente, de lado y de espaldas. Relajado, sin meter barriga ni sacar músculo.</li>
+          <li>La misma ropa cada mes (o la misma ropa interior) y el móvil a la misma altura y distancia: apóyalo y usa el temporizador.</li>
+          <li>Guárdalas en un álbum del móvil solo para esto, y compara mes con mes, no día con día.</li>
+          <li>Aprovecha y apunta hoy también tu peso y tu cintura en Progreso.</li>
+        </ul>
+      )}
+      <div className="mt-2 flex gap-2">
+        <button
+          className="btn flex-1 bg-violet-700 text-white hover:bg-violet-800"
+          onClick={() => {
+            localStorage.setItem('fotosMes', mes)
+            setHecho(true)
+            avisar('Fotos del mes: hecho. Hasta el día 1')
+          }}
+        >
+          ✓ Ya las tengo
+        </button>
+      </div>
     </div>
   )
 }
