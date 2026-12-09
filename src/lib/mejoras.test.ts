@@ -334,3 +334,25 @@ describe('apuntar a ojo', () => {
     expect(gramosAOjo(cat.get('burrito')!, 1.5)).toBe(530)
   })
 })
+
+describe('objetivos personales', () => {
+  it('cada combinación da su enfoque de calorías y proteína', async () => {
+    const { deficitDe, protMinDe, evitaHinchazon, enfoqueDe, FRASES } = await import('./metas')
+    const { objetivosCalculados, gastoDiario } = await import('./calculo')
+    expect(deficitDe(undefined)).toBe(0.15)
+    expect(deficitDe(['musculo', 'barriga', 'hinchazon'])).toBe(0.1)
+    expect(deficitDe(['grasa'])).toBe(0.2)
+    expect(deficitDe(['musculo'])).toBe(-0.08)
+    expect(deficitDe(['mantener', 'hinchazon'])).toBe(0)
+    expect(protMinDe(['musculo'])).toBe(2)
+    expect(evitaHinchazon(['hinchazon'])).toBe(true)
+    expect(evitaHinchazon(['musculo'])).toBe(false)
+    expect(enfoqueDe(['musculo', 'barriga', 'hinchazon'])).toHaveLength(3)
+    const p = { peso: 80, altura: 178, edad: 35, sexo: 'hombre', actividad: 'moderado', diasEntreno: 3, protPorKg: 1.6 } as const
+    const o = objetivosCalculados({ ...p, metas: ['musculo'] })
+    expect(o.kcal).toBe(Math.round(gastoDiario(p) * 1.08))
+    expect(o.prot).toBe(160)
+    expect(objetivosCalculados(p).prot).toBe(128)
+    expect(new Set(FRASES).size).toBe(FRASES.length)
+  })
+})

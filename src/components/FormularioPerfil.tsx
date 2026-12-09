@@ -3,6 +3,8 @@ import {
 } from '../lib/calculo'
 import type { Actividad, Objetivos, Perfil } from '../types'
 import { CampoNumero, fmt, Segmentos } from './ui'
+import SelectorMetas from './SelectorMetas'
+import { deficitDe } from '../lib/metas'
 
 const ACTIVIDADES: { valor: Actividad; texto: string; detalle: string }[] = [
   { valor: 'sedentario', texto: 'Sedentario', detalle: 'trabajo sentado, poco movimiento' },
@@ -46,6 +48,10 @@ export default function FormularioPerfil({ perfil, onCambio }: { perfil: Partial
 
   return (
     <div className="space-y-4">
+      <section className="tarjeta space-y-2">
+        <h2 className="font-bold">¿Cuáles son tus objetivos?</h2>
+        <SelectorMetas valor={perfil.metas ?? []} onCambio={(metas) => set({ metas })} />
+      </section>
       <section className="tarjeta space-y-3">
         <h2 className="font-bold">Tus datos</h2>
         <div className="grid grid-cols-3 gap-2">
@@ -138,8 +144,12 @@ export default function FormularioPerfil({ perfil, onCambio }: { perfil: Partial
         ) : (
           <>
             <p className="tenue text-xs">
-              Gastas unas <b>{fmt(gastoDiario(perfil as Perfil))} kcal</b> al día (Mifflin-St Jeor × actividad). Con un déficit del 15 %
-              pierdes grasa sin perder músculo. Puedes cambiar cualquier cifra a mano; vacía = calculada.
+              Gastas unas <b>{fmt(gastoDiario(perfil as Perfil))} kcal</b> al día (Mifflin-St Jeor × actividad).{' '}
+              {(() => {
+                const d = deficitDe(perfil.metas)
+                return d > 0 ? `Con tus objetivos comes un ${Math.round(d * 100)} % menos de eso.` : d < 0 ? `Con tus objetivos comes un ${Math.round(-d * 100)} % más de eso.` : 'Con tus objetivos comes lo mismo que gastas.'
+              })()}{' '}
+              Puedes cambiar cualquier cifra a mano; vacía = calculada.
             </p>
             <div className="grid grid-cols-3 gap-2">
               {CAMPOS_OBJETIVO.map((c) => (

@@ -65,7 +65,11 @@ export interface Objetivos extends Macros {
   agua: number
 }
 
+export type Meta = 'musculo' | 'barriga' | 'hinchazon' | 'grasa' | 'mantener'
+
 export interface Perfil {
+  /** Lo que quiere conseguir (1–3). Sin elegir: el enfoque de siempre (déficit del 15 %) */
+  metas?: Meta[]
   peso: number
   altura: number
   edad: number

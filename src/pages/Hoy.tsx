@@ -4,7 +4,7 @@ import HojaAlimento from '../components/HojaAlimento'
 import { Anillo, avisar, Barra, fmt, Hoja, Ingredientes, MacrosLinea, Peso } from '../components/ui'
 import { CONSEJOS } from '../data/consejos'
 import { guardarCopia, posponerAviso } from '../copia'
-import { actualizarDia, apuntar, apuntarVarios, copiarRegistros, db } from '../db'
+import { actualizarDia, apuntar, apuntarVarios, copiarRegistros, db, guardarPerfil } from '../db'
 import { quitarExtras, useExtras, type Extra } from '../extras'
 import { PLAN } from '../data/plan'
 import { PLATOS } from '../data/platos'
@@ -13,6 +13,8 @@ import { useCatalogo, useCopia, useGustos, useModoObjetivos, usePlanActivo } fro
 import { estadoNutriente, macrosDe, textoAyuda, totalRegistros } from '../lib/calculo'
 import { paraDescongelar, textoDescongelar } from '../lib/descongelar'
 import { fechaLarga, numeroDia, sumarDias } from '../lib/fechas'
+import { evitaHinchazon, FRASE_DE_ESTA_VEZ, nombresMetas } from '../lib/metas'
+import SelectorMetas from '../components/SelectorMetas'
 import { A_OJO_GENERICOS, buscarAOjo, gramosAOjo, palabrasClave, TAMANOS } from '../lib/aojo'
 import { useMenuDias } from '../menu'
 import {
@@ -20,7 +22,7 @@ import {
   type MetaCena, type PlatoEscalado,
 } from '../lib/recomendaciones'
 import { diaDePlan, HORARIO_AYUNO, objetivosDeFecha, opcionesDeComida, platoFijo, platoReducido, platosCompatibles } from '../lib/plan'
-import { COMIDAS, NOMBRE_COMIDA, type Alimento, type Comida, type Dia, type Perfil, type Registro } from '../types'
+import { COMIDAS, NOMBRE_COMIDA, type Alimento, type Comida, type Dia, type Perfil, type Meta, type Registro } from '../types'
 
 interface Tarjeta {
   rec: PlatoEscalado
@@ -156,7 +158,8 @@ function DiaHoy(props: PropsHoy & { onPasar: (dir: number) => void }) {
   const hora = esHoy ? props.hora : 23
   const total = useMemo(() => totalRegistros(registros), [registros])
   const agua = dia?.aguaMl ?? 0
-  const evitar = hinchazonReciente(diasRecientes, fecha)
+  const hinchazonAlta = hinchazonReciente(diasRecientes, fecha)
+  const evitar = hinchazonAlta || evitaHinchazon(perfil.metas)
   const planActivo = usePlanActivo()
   const modo = useModoObjetivos()
   const obj = useMemo(
@@ -205,6 +208,7 @@ function DiaHoy(props: PropsHoy & { onPasar: (dir: number) => void }) {
         </div>
         <button className="btn-suave w-11 !px-0 text-xl" disabled={esHoy} onClick={() => pasar(1)} aria-label="Día siguiente">›</button>
       </header>
+      {esHoy && <Animo perfil={perfil} />}
 
       {/* Progreso del día */}
       <section className="tarjeta" aria-label="Progreso del día">
@@ -287,7 +291,7 @@ function DiaHoy(props: PropsHoy & { onPasar: (dir: number) => void }) {
       {esHoy && <FotosDelMes hoy={hoy} />}
       {esHoy && <AvisoCopia />}
 
-      {evitar && (
+      {hinchazonAlta && (
         <p className="rounded-2xl bg-amber-100 p-3 text-sm text-amber-900 dark:bg-amber-950/70 dark:text-amber-100" role="status">
           <b>Modo antihinchazón activo.</b> Has marcado hinchazón alta estos días, así que las recomendaciones evitan de momento los
           alimentos que pueden hinchar (legumbres, lácteos con lactosa, coles, cebolla…).
@@ -741,6 +745,39 @@ function Descongelar({ perfil, hoy, hora }: { perfil: Perfil; hoy: string; hora:
         {manana.length ? `saca esta noche del congelador ${textoDescongelar(manana)}.` : 'no hay nada que descongelar.'}
       </p>
     </div>
+  )
+}
+
+/** Lo primero al abrir: una frase para arrancar y, debajo, hacia dónde va esta persona. La primera vez, pide elegir objetivos. */
+function Animo({ perfil }: { perfil: Perfil }) {
+  const [eligiendo, setEligiendo] = useState(!perfil.metas?.length)
+  const [metas, setMetas] = useState<Meta[]>(perfil.metas ?? [])
+  const nombres = nombresMetas(perfil.metas)
+  return (
+    <>
+    <div className="rounded-2xl bg-emerald-600 p-4 text-white">
+      <p className="text-base font-bold leading-snug">«{FRASE_DE_ESTA_VEZ}»</p>
+      <button className="mt-2 text-left text-xs font-medium text-emerald-50 underline-offset-2" onClick={() => { setMetas(perfil.metas ?? []); setEligiendo(true) }}>
+        {nombres.length ? <>Tus objetivos: {nombres.join(' · ')} <span className="underline">Cambiar</span></> : <span className="underline">Elige tus objetivos</span>}
+      </button>
+    </div>
+      {eligiendo && (
+        <Hoja titulo="¿Cuáles son tus objetivos?" onCerrar={() => setEligiendo(false)}>
+          <SelectorMetas valor={metas} onCambio={setMetas} />
+          <button
+            className="btn-primario mt-4 w-full"
+            disabled={metas.length === 0}
+            onClick={async () => {
+              await guardarPerfil({ ...perfil, metas })
+              setEligiendo(false)
+              avisar('Objetivos guardados. He ajustado tus recomendaciones')
+            }}
+          >
+            Guardar mis objetivos
+          </button>
+        </Hoja>
+      )}
+    </>
   )
 }
 

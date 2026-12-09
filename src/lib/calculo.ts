@@ -1,4 +1,5 @@
 import type { Actividad, Alimento, Macros, Objetivos, Perfil } from '../types'
+import { deficitDe, protMinDe } from './metas'
 
 export const FACTOR_ACTIVIDAD: Record<Actividad, number> = {
   sedentario: 1.2,
@@ -31,8 +32,8 @@ export function gastoDiario(p: Perfil): number {
 
 /** Objetivos calculados a partir del perfil, sin tener en cuenta los ajustes manuales */
 export function objetivosCalculados(p: Perfil): Objetivos {
-  const kcal = Math.round(gastoDiario(p) * (1 - DEFICIT))
-  const prot = Math.round(limitar(p.protPorKg || 2, PROT_MIN_KG, PROT_MAX_KG) * p.peso)
+  const kcal = Math.round(gastoDiario(p) * (1 - deficitDe(p.metas)))
+  const prot = Math.round(limitar(Math.max(p.protPorKg || 2, protMinDe(p.metas)), PROT_MIN_KG, PROT_MAX_KG) * p.peso)
   const grasa = Math.round(GRASA_KG * p.peso)
   const hc = Math.max(0, Math.round((kcal - prot * 4 - grasa * 9) / 4))
   return { kcal, prot, hc, grasa, fibra: FIBRA_OBJETIVO, agua: Math.round((AGUA_ML_KG * p.peso) / 50) * 50 }
