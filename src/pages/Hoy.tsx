@@ -15,6 +15,7 @@ import { paraDescongelar, textoDescongelar } from '../lib/descongelar'
 import { fechaLarga, numeroDia, sumarDias } from '../lib/fechas'
 import { evitaHinchazon, FRASE_DE_ESTA_VEZ } from '../lib/metas'
 import SelectorMetas from '../components/SelectorMetas'
+import FichaElaboracion from '../components/Elaboracion'
 import { A_OJO_GENERICOS, buscarAOjo, gramosAOjo, palabrasClave, TAMANOS } from '../lib/aojo'
 import { useMenuDias } from '../menu'
 import {
@@ -718,9 +719,7 @@ function HojaReceta({ rec, mapa, onCerrar }: { rec: PlatoEscalado; mapa: Map<str
           </li>
         ))}
       </ol>
-      {receta.tanda && (
-        <p className="mt-4 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-100"><b>Batatas hechas para toda la semana:</b> {receta.tanda}</p>
-      )}
+      {receta.bases?.map((e) => <div key={e.id} className="mt-4"><FichaElaboracion e={e} /></div>)}
       {receta.truco && (
         <p className="mt-4 rounded-xl bg-amber-100 p-3 text-sm text-amber-900 dark:bg-amber-950/70 dark:text-amber-100"><b>Para darle sabor:</b> {receta.truco}</p>
       )}

@@ -1,3 +1,4 @@
+import { elaboracionesDe, type Elaboracion } from './elaboraciones'
 import type { ItemPlato, Plato } from '../types'
 import type { Catalogo } from '../lib/recomendaciones'
 import { semilla } from '../lib/recomendaciones'
@@ -6,8 +7,8 @@ export interface Receta {
   pasos: string[]
   /** Idea para darle sabor sin complicarse */
   truco?: string
-  /** Cómo dejarlo hecho para varios días */
-  tanda?: string
+  /** Elaboraciones base (arroz, batata…) que se hacen una vez para varios días */
+  bases?: Elaboracion[]
   /** Cómo llevárselo en táper */
   llevar?: string
 }
@@ -34,7 +35,7 @@ const filete = (que: string) => (g: number, c: Ctx) =>
 const vuelta = (que: string) => (g: number, c: Ctx) =>
   `${que} (${g} g en crudo): sécalo con papel de cocina. ${sarten(c)}. Ponlo 2 min por cada lado sin moverlo y échale la sal al sacarlo.`
 const vasito = (que: string) => (g: number) =>
-  `${que} (${g} g ya cocido): lo más fácil es un vasito de ${que.toLowerCase()} ya hecho (cada vasito trae 125 g). Ábrele un poco la tapa y al microondas 1 min. Si lo cueces tú: son unos ${Math.round((g * 0.36) / 5) * 5} g en seco, 12 min en agua hirviendo con sal, y escurrir.`
+  `${que} (${g} g ya cocido): lo más fácil es un vasito de ${que.toLowerCase()} ya hecho (cada vasito trae 125 g). Ábrele un poco la tapa y al microondas 1 min. Si lo cueces tú: son unos ${Math.round((g * 0.36) / 5) * 5} g en seco; abajo tienes cómo hacerlo suelto y dejarlo hecho para varios días.`
 const cocer = (que: string, min: string) => (g: number) =>
   `${que} (${g} g en seco): pon un cazo con agua y sal a fuego fuerte. Cuando hierva a borbotones, echa ${que.toLowerCase() === 'quinoa' ? 'la quinoa (enjuágala antes bajo el grifo)' : `el ${que.toLowerCase()}`} y deja ${min} min. Escúrrelo en un colador.`
 
@@ -77,7 +78,7 @@ const METODO: Record<string, (g: number, c: Ctx) => string> = {
   'arroz-basmati': vasito('Arroz'),
   'arroz-integral': vasito('Arroz'),
   quinoa: vasito('Quinoa'),
-  'arroz-basmati-crudo': cocer('Arroz', '12'),
+  'arroz-basmati-crudo': (g) => `Arroz basmati (${g} g en seco, ${g <= 70 ? 'un tercio de vaso' : g <= 110 ? 'medio vaso' : 'un vaso escaso'}): lávalo en un colador bajo el grifo hasta que el agua no salga blanca. Cazo con una cucharadita de aceite a fuego medio: sofríelo 1 min. Echa ${Math.round((g * 1.9) / 10) * 10} ml de agua y sal; cuando hierva, fuego al mínimo, tapa y 10 min sin remover ni destapar. Apaga y déjalo tapado 5 min. Suéltalo con un tenedor. (Si tienes arroz ya hecho de otro día, usa ${Math.round((g * 2.8) / 10) * 10} g y caliéntalo 1 min y medio al microondas.)`,
   'quinoa-cruda': cocer('Quinoa', '12–15'),
   'pasta-cocida': (g) => `Pasta (${g} g ya cocida, unos ${Math.round((g * 0.45) / 5) * 5} g en seco): cazo grande con agua y sal a fuego fuerte; cuando hierva, echa la pasta y deja los minutos que ponga el paquete. Escurre.`,
   'fideos-arroz': (g) => `Fideos de arroz (${g} g ya cocidos, unos ${Math.round((g * 0.4) / 5) * 5} g en seco): mételos 3 min en agua hirviendo, escúrrelos y pásalos por agua fría para que no se peguen.`,
@@ -211,13 +212,11 @@ A_MANO['plan-6-desayuno'] = TORTITAS
 const ENSALADA = new Set(['lechuga', 'rucula', 'pepino'])
 const lista = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join('; ')}; y ${xs.at(-1)}` : xs[0] ?? '')
 
-export const TANDA_BATATA =
-  'Horno a 200 °C (calor arriba y abajo). Lava 5 o 6 batatas medianas, sin pelar, y pínchalas con un tenedor. Ponlas en la bandeja sobre papel de horno y déjalas 45–60 min: están cuando el tenedor entra sin hacer fuerza. Deja que se enfríen. En un táper en la nevera aguantan 4–5 días. También se congelan bien: cada una en su bolsa, hasta 3 meses; para comerla, pásala a la nevera la noche antes o directa al microondas 3–4 min.'
-
-/** Receta de un plato, con el aviso de dejar batata hecha para la semana si el plato la lleva */
+/** Receta de un plato, con las elaboraciones base (arroz suelto, batata al horno…) de los ingredientes que lleve */
 export function recetaDe(plato: Plato, items: ItemPlato[], cat: Catalogo): Receta {
   const r = recetaBase(plato, items, cat)
-  return items.some((i) => i.alimento === 'boniato') ? { ...r, tanda: TANDA_BATATA } : r
+  const bases = elaboracionesDe(items.map((i) => i.alimento))
+  return bases.length ? { ...r, bases } : r
 }
 
 /** La escrita a mano si la hay; si no, se monta paso a paso con el método de cada ingrediente */

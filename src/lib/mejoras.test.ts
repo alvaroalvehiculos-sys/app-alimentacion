@@ -311,11 +311,15 @@ describe('batata hecha para la semana', () => {
     const c = cat
     const con = PLATOS.find((p) => p.id === 'n-batata-cottage-picada')!
     const r = recetaDe(con, con.items, c)
-    expect(r.tanda).toMatch(/200 °C/)
-    expect(r.tanda).toMatch(/congelan/)
+    expect(r.bases?.[0].pasos.join(' ')).toMatch(/200 °C/)
+    expect(r.bases?.[0].guardar).toMatch(/congelan/)
     expect(r.pasos[0]).toMatch(/asaste al horno/)
     const sin = PLATOS.find((p) => !p.items.some((i) => i.alimento === 'boniato'))!
-    expect(recetaDe(sin, sin.items, c).tanda).toBeUndefined()
+    expect(recetaDe(sin, sin.items, c).bases?.some((e) => e.id === 'batata-horno') ?? false).toBe(false)
+    const arroz = PLATOS.find((p) => p.items.some((i) => i.alimento.startsWith('arroz-b')))!
+    expect(recetaDe(arroz, arroz.items, c).bases?.map((e) => e.id)).toContain('arroz-suelto')
+    const { ELABORACIONES } = await import('../data/elaboraciones')
+    for (const e of ELABORACIONES) expect(c.has(e.racion.alimento), e.id).toBe(true)
   })
 })
 

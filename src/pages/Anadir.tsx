@@ -1,3 +1,5 @@
+import { ELABORACIONES } from '../data/elaboraciones'
+import FichaElaboracion from '../components/Elaboracion'
 import { lazy, Suspense, useMemo, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import HojaAlimento from '../components/HojaAlimento'
@@ -29,6 +31,7 @@ export default function Anadir(props: {
   const [elegido, setElegido] = useState<Alimento | null>(null)
   const [creando, setCreando] = useState(false)
   const [cocinando, setCocinando] = useState(false)
+  const [comoSeHace, setComoSeHace] = useState(false)
   const [escaneando, setEscaneando] = useState(false)
   const gustos = useGustos()
   const alternarGusto = (id: string) =>
@@ -123,6 +126,10 @@ export default function Anadir(props: {
         <button className="tarjeta !p-3 text-left" onClick={() => setCocinando(true)}>
           <span className="block text-sm font-bold">🍳 He cocinado algo</span>
           <span className="tenue block text-xs">Empanada, guiso… dime qué lleva y calculo la porción.</span>
+        </button>
+        <button className="tarjeta col-span-2 !p-3 text-left" onClick={() => setComoSeHace(true)}>
+          <span className="block text-sm font-bold">📖 Cómo se hace</span>
+          <span className="tenue block text-xs">Arroz suelto, batatas al horno… paso a paso, y lo apuntas cuando te lo comas.</span>
         </button>
       </div>
 
@@ -238,6 +245,32 @@ export default function Anadir(props: {
             }}
           />
         </Suspense>
+      )}
+      {comoSeHace && (
+        <Hoja titulo="Cómo se hace" onCerrar={() => setComoSeHace(false)}>
+          <p className="tenue mb-3 text-sm">Lo que me vas preguntando cómo se hace queda aquí guardado. Toca una para ver los pasos.</p>
+          <div className="space-y-3">
+            {ELABORACIONES.map((e) => {
+              const a = mapa.get(e.racion.alimento)
+              return (
+                <FichaElaboracion key={e.id} e={e}>
+                  {a && (
+                    <button
+                      className="btn-primario w-full"
+                      onClick={async () => {
+                        await apuntar(fecha, comida, a, e.racion.gramos)
+                        setComoSeHace(false)
+                        avisar(`Apuntado: ${e.racion.texto}`)
+                      }}
+                    >
+                      ✓ Me como {e.racion.texto}
+                    </button>
+                  )}
+                </FichaElaboracion>
+              )
+            })}
+          </div>
+        </Hoja>
       )}
       {cocinando && (
         <PlatoCasero
