@@ -34,6 +34,25 @@ interface Tarjeta {
 }
 
 const VASO_ML = 250
+/** Suma o resta agua leyendo lo guardado en ese instante: dos toques rápidos cuentan dos vasos */
+const moverAgua = (fecha: string, ml: number) =>
+  db.transaction('rw', db.dias, async () => {
+    const d = await db.dias.get(fecha)
+    await db.dias.put({ ...(d ?? { fecha }), fecha, aguaMl: Math.max(0, (d?.aguaMl ?? 0) + ml) })
+  })
+/** Para que un doble toque en «Lo he comido» o «Lo mismo que ayer» no lo apunte dos veces */
+let apuntando = false
+async function unaVez(f: () => Promise<void>) {
+  if (apuntando) return
+  apuntando = true
+  try {
+    await f()
+  } finally {
+    setTimeout(() => { apuntando = false }, 600)
+  }
+}
+/** La hoja de «elige tus objetivos» se abre sola una única vez por sesión */
+let objetivosPreguntados = false
 const NIVELES_HINCHAZON = ['Nada', 'Poca', 'Algo', 'Bastante', 'Mucha']
 
 type PropsHoy = {
@@ -374,8 +393,8 @@ function DiaHoy(props: PropsHoy & { onPasar: (dir: number) => void }) {
             </p>
           </div>
           <div className="flex gap-2">
-            <button className="btn-suave w-11 !px-0 text-xl" disabled={agua <= 0} onClick={() => actualizarDia(fecha, { aguaMl: Math.max(0, agua - VASO_ML) })} aria-label="Quitar 250 ml">−</button>
-            <button className="btn bg-sky-600 text-white hover:bg-sky-700" onClick={() => actualizarDia(fecha, { aguaMl: agua + VASO_ML })}>+250 ml</button>
+            <button className="btn-suave w-11 !px-0 text-xl" disabled={agua <= 0} onClick={() => moverAgua(fecha, -VASO_ML)} aria-label="Quitar 250 ml">−</button>
+            <button className="btn bg-sky-600 text-white hover:bg-sky-700" onClick={() => moverAgua(fecha, VASO_ML)}>+250 ml</button>
           </div>
         </div>
       </section>
@@ -516,11 +535,11 @@ function BloqueComida(props: {
                 <button
                   className="btn-primario flex-1"
                   tabIndex={i === indice ? 0 : -1}
-                  onClick={async () => {
+                  onClick={() => unaVez(async () => {
                     await apuntarVarios(fecha, comida, t.rec.items, mapa)
                     setVerSugerencia(false)
                     avisar(`Añadido a ${NOMBRE_COMIDA[comida].toLowerCase()}`)
-                  }}
+                  })}
                 >
                   ✓ Lo he comido
                 </button>
@@ -601,10 +620,10 @@ function BloqueComida(props: {
         {!hayApuntes && props.deAyer.length > 0 && (
           <button
             className="btn-suave"
-            onClick={async () => {
+            onClick={() => unaVez(async () => {
               await copiarRegistros(props.deAyer, fecha)
               avisar(`Copiado lo de ayer (${fmt(totalRegistros(props.deAyer).prot)} g de proteína)`)
-            }}
+            })}
           >
             ↺ Lo mismo que ayer
           </button>
@@ -751,11 +770,19 @@ function Descongelar({ perfil, hoy, hora }: { perfil: Perfil; hoy: string; hora:
 
 /** Lo primero al abrir: una frase para arrancar y, debajo, hacia dónde va esta persona. La primera vez, pide elegir objetivos. */
 function Animo({ perfil }: { perfil: Perfil }) {
-  const [eligiendo, setEligiendo] = useState(!perfil.metas?.length)
+  const [eligiendo, setEligiendo] = useState(false)
   const [metas, setMetas] = useState<Meta[]>(perfil.metas ?? [])
+  const caja = useRef<HTMLDivElement>(null)
+  // Solo se abre sola una vez, y nunca desde la página de al lado (la que está oculta mientras miras otro día)
+  useEffect(() => {
+    if (perfil.metas?.length || objetivosPreguntados || caja.current?.closest('[inert]')) return
+    objetivosPreguntados = true
+    setEligiendo(true)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   return (
     <>
-    <div className="rounded-2xl bg-emerald-600 p-4 text-white">
+    <div ref={caja} className="rounded-2xl bg-emerald-600 p-4 text-white">
       <p className="text-base font-bold leading-snug">«{FRASE_DE_ESTA_VEZ}»</p>
       {!perfil.metas?.length && (
         <button className="mt-2 text-left text-xs font-medium text-emerald-50 underline" onClick={() => setEligiendo(true)}>Elige tus objetivos</button>

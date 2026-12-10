@@ -56,6 +56,8 @@ export default function Progreso({ perfil, hoy, onDia }: { perfil: Perfil; hoy: 
     })),
     [hoy, rango, totales],
   )
+  // La línea de objetivo es la media de los objetivos de esos días (plan, entreno…), no solo la del perfil
+  const objGraf = (k: 'prot' | 'kcal') => (serie.length ? Math.round(serie.reduce((s, d) => s + resumen.objetivo(d.fecha)[k], 0) / serie.length) : objBase[k])
   const conDatos = serie.filter((d) => d.kcal > 0)
   const media = (k: 'prot' | 'kcal') => (conDatos.length ? conDatos.reduce((s, d) => s + d[k], 0) / conDatos.length : 0)
 
@@ -122,17 +124,17 @@ export default function Progreso({ perfil, hoy, onDia }: { perfil: Perfil; hoy: 
       <section className="tarjeta">
         <h2 className="font-bold">Proteína diaria</h2>
         <p className="tenue mb-2 text-xs">
-          Media de los días apuntados: <b className="text-stone-900 dark:text-stone-100">{fmt(media('prot'))} g</b> · objetivo {objBase.prot} g (línea discontinua)
+          Media de los días apuntados: <b className="text-stone-900 dark:text-stone-100">{fmt(media('prot'))} g</b> · objetivo {objGraf('prot')} g (línea discontinua)
         </p>
-        {grafBarras('prot', objBase.prot, 'g', 'Proteína')}
+        {grafBarras('prot', objGraf('prot'), 'g', 'Proteína')}
       </section>
 
       <section className="tarjeta">
         <h2 className="font-bold">Calorías diarias</h2>
         <p className="tenue mb-2 text-xs">
-          Media de los días apuntados: <b className="text-stone-900 dark:text-stone-100">{fmt(media('kcal'))} kcal</b> · objetivo {fmt(objBase.kcal)} kcal (línea discontinua)
+          Media de los días apuntados: <b className="text-stone-900 dark:text-stone-100">{fmt(media('kcal'))} kcal</b> · objetivo {fmt(objGraf('kcal'))} kcal (línea discontinua)
         </p>
-        {grafBarras('kcal', objBase.kcal, 'kcal', 'Calorías')}
+        {grafBarras('kcal', objGraf('kcal'), 'kcal', 'Calorías')}
       </section>
 
       <section className="tarjeta space-y-3">
@@ -297,7 +299,9 @@ function FormularioPeso({ hoy, pesoActual }: { hoy: string; pesoActual: number }
         disabled={!peso}
         onClick={async () => {
           if (!peso) return
-          await db.pesos.put({ fecha, peso, ...(cintura ? { cintura } : {}) })
+          // Corregir solo el peso no borra la cintura que ya tenía ese día
+          const antes = await db.pesos.get(fecha)
+          await db.pesos.put({ ...antes, fecha, peso, ...(cintura ? { cintura } : {}) })
           setPeso(undefined)
           setCintura(undefined)
           avisar('Peso guardado')

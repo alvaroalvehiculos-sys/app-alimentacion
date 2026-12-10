@@ -12,10 +12,9 @@ import { COMIDAS, NOMBRE_COMIDA, type Alimento, type Categoria, type Comida, typ
 import { normalizar } from './Anadir'
 
 type Cual = 'esta' | 'siguiente'
-interface Marcas {
-  lista: string
-  hechos: string[]
-}
+/** Lo marcado de cada lista, por el domingo en que acaba (así «lo que queda de semana» no se borra al pasar de día) */
+type Marcas = { listas: Record<string, string[]> } | { lista: string; hechos: string[] }
+const listasDe = (m: Marcas | null | undefined): Record<string, string[]> => (m && 'listas' in m ? m.listas : {})
 
 export default function Compra({ perfil, hoy }: { perfil: Perfil; hoy: string }) {
   const { mapa } = useCatalogo()
@@ -32,18 +31,19 @@ export default function Compra({ perfil, hoy }: { perfil: Perfil; hoy: string })
   const idsTuyos = new Set(planificados.map((e) => e.alimento!))
 
   const grupos = useMemo(() => listaCompra(menu.flatMap((d) => d.comidas.map((c) => c.items)), mapa), [menu, mapa])
-  const clave = `${fechas[0]}/${fechas.at(-1)}`
+  const clave = fechas.at(-1)!
   // Las marcas se pintan al momento desde el estado local y se guardan en la base de datos
-  const [local, setLocal] = useState<Marcas | null>(null)
-  const hechos = useMemo(
-    () => new Set(local?.lista === clave ? local.hechos : marcas?.lista === clave ? marcas.hechos : []),
-    [local, marcas, clave],
-  )
-  const total = grupos.reduce((n, [, ls]) => n + ls.length, 0)
+  const [local, setLocal] = useState<Record<string, string[]> | null>(null)
+  const listas = local ?? listasDe(marcas)
+  const hechos = useMemo(() => new Set(listas[clave] ?? []), [listas, clave])
+  // En el contador entra todo lo que se ve: los productos de la lista y lo que has apuntado tú a mano
+  const visibles = [...grupos.flatMap(([, ls]) => ls.map((l) => l.alimento.id)), ...sueltos.map((e) => e.id)]
+  const enCarro = visibles.filter((id) => hechos.has(id)).length
   const marcar = (ids: string[]) => {
-    const valor: Marcas = { lista: clave, hechos: ids }
+    // Se guardan las dos listas (esta semana y la que viene); las de semanas pasadas se tiran
+    const valor = Object.fromEntries([...Object.entries(listas).filter(([k]) => k >= hoy && k !== clave), [clave, ids]])
     setLocal(valor)
-    db.ajustes.put({ clave: 'compra', valor })
+    db.ajustes.put({ clave: 'compra', valor: { listas: valor } })
   }
   const alternar = (id: string) => marcar(hechos.has(id) ? [...hechos].filter((x) => x !== id) : [...hechos, id])
 
@@ -78,7 +78,7 @@ export default function Compra({ perfil, hoy }: { perfil: Perfil; hoy: string })
         opciones={[{ valor: 'esta', texto: 'Lo que queda de semana' }, { valor: 'siguiente', texto: 'Semana que viene' }]}
       />
 
-      {total === 0 ? (
+      {visibles.length === 0 && planificados.length === 0 ? (
         <>
           <p className="tarjeta tenue text-sm">Estos días son libres en el plan: no hay nada fijo que comprar.</p>
           <button className="btn-primario w-full" onClick={() => setAnadiendo(true)}>+ Añadir un producto</button>
@@ -86,9 +86,9 @@ export default function Compra({ perfil, hoy }: { perfil: Perfil; hoy: string })
       ) : (
         <>
           <div className="flex items-center justify-between gap-2 px-1">
-            <p className="text-sm tabular-nums"><b>{hechos.size}</b> de {total} en el carro</p>
+            <p className="text-sm tabular-nums"><b>{enCarro}</b> de {visibles.length} en el carro</p>
             <div className="flex gap-2">
-              {hechos.size > 0 && (
+              {enCarro > 0 && (
                 <button className="btn-suave" onClick={() => marcar([])}>Desmarcar</button>
               )}
               <button className="btn-suave" onClick={enviar}>Enviar lista</button>

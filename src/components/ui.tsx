@@ -163,7 +163,7 @@ export function Ingredientes({ items, mapa, className = '' }: { items: { aliment
               {a ? a.nombre.replace(/\s*\(en crudo\)/, '') : it.alimento} <Peso id={it.alimento} />
             </span>
             <span className="shrink-0 text-right tabular-nums">
-              <b>{a?.unidad ? `${Math.round(it.gramos / a.racion.gramos)} ud.` : `${it.gramos} g`}</b>
+              <b>{a?.unidad ? `${(Math.round((it.gramos / a.racion.gramos) * 2) / 2 || 0.5).toLocaleString('es-ES')} ud.` : `${it.gramos} g`}</b>
               {crudo != null && <span className="tenue block text-[11px] leading-tight">≈ {crudo} g en crudo</span>}
             </span>
           </li>

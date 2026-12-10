@@ -51,6 +51,7 @@ export function platoReducido(plato: Plato, cat: Catalogo, kcalFuera: number): P
   const items = plato.items.map((i) => {
     const a = cat.get(i.alimento)
     const u = a?.unidad ? a.racion.gramos : 5
+    if (i.gramos < u) return i // media unidad (medio plátano): se deja como está, no se redondea a una entera
     return { alimento: i.alimento, gramos: Math.max(u, Math.round((i.gramos * f) / u) * u) }
   })
   return { ...fijo, items, macros: macrosItems(items, cat), factor: f }

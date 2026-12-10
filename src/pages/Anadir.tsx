@@ -65,14 +65,21 @@ export default function Anadir(props: {
 
   // Lo que ya hay apuntado en esta comida: para marcarlo como «añadido» y poder sumar o quitar de uno en uno
   const deLaComida = useLiveQuery(async () => (await db.registros.where('fecha').equals(fecha).toArray()).filter((r) => r.comida === comida), [fecha, comida]) ?? []
-  const [habitualesHechas, setHabitualesHechas] = useState<number[]>([])
+  const [habitualesHechas, setHabitualesHechas] = useState<string[]>([])
+  const claveHabitual = (id: number) => `${fecha}/${comida}/${id}`
   /** Suma (o resta) `gramos` al apunte de ese alimento en esta comida; si se queda en nada, lo borra */
   const mover = async (a: Alimento, gramos: number) => {
-    const ya = deLaComida.filter((r) => r.alimentoId === a.id).at(-1)
-    if (!ya) return gramos > 0 ? apuntar(fecha, comida, a, gramos) : undefined
-    const total = Math.round((ya.gramos + gramos) * 10) / 10
-    if (total > 0.5) await db.registros.update(ya.id!, { gramos: total })
-    else await db.registros.delete(ya.id!)
+    // Se lee de la base de datos en el momento: dos toques seguidos suman dos veces, no una
+    await db.transaction('rw', db.registros, async () => {
+      const ya = (await db.registros.where('fecha').equals(fecha).toArray()).filter((r) => r.comida === comida && r.alimentoId === a.id).at(-1)
+      if (!ya) {
+        if (gramos > 0) await apuntar(fecha, comida, a, gramos)
+        return
+      }
+      const total = Math.round((ya.gramos + gramos) * 10) / 10
+      if (total > 0.5) await db.registros.update(ya.id!, { gramos: total })
+      else await db.registros.delete(ya.id!)
+    })
   }
 
   const anadir = async (a: Alimento, gramos: number) => {
@@ -185,14 +192,15 @@ export default function Anadir(props: {
                 </div>
                 <button className="tenue min-h-11 w-9 text-lg" onClick={() => confirm(`¿Borrar «${h.nombre}»?`) && db.habituales.delete(h.id!)} aria-label={`Borrar ${h.nombre}`}>✕</button>
                 <button
-                  className={habitualesHechas.includes(h.id!) ? 'min-h-11 rounded-xl bg-stone-200 px-3 text-sm font-semibold text-stone-600 dark:bg-neutral-700 dark:text-stone-300' : 'btn-primario'}
+                  className={habitualesHechas.includes(claveHabitual(h.id!)) ? 'min-h-11 rounded-xl bg-stone-200 px-3 text-sm font-semibold text-stone-600 dark:bg-neutral-700 dark:text-stone-300' : 'btn-primario'}
                   onClick={async () => {
+                    if (habitualesHechas.includes(claveHabitual(h.id!)) && !confirm(`Ya has añadido «${h.nombre}» a ${NOMBRE_COMIDA[comida].toLowerCase()}. ¿Añadirla otra vez?`)) return
                     await apuntarVarios(fecha, comida, h.items, mapa)
-                    setHabitualesHechas((l) => [...l, h.id!])
+                    setHabitualesHechas((l) => [...l, claveHabitual(h.id!)])
                     avisar(`${h.nombre}: añadida a ${NOMBRE_COMIDA[comida].toLowerCase()}`)
                   }}
                 >
-                  {habitualesHechas.includes(h.id!) ? '✓ Añadida' : '+ Añadir'}
+                  {habitualesHechas.includes(claveHabitual(h.id!)) ? '✓ Añadida' : '+ Añadir'}
                 </button>
               </li>
             ))}

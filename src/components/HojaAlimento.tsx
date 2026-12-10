@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { macrosDe } from '../lib/calculo'
 import type { Alimento, Macros } from '../types'
 import { Etiquetas, fmt, fmt1, Hoja, Segmentos } from './ui'
@@ -31,9 +31,14 @@ export default function HojaAlimento(props: {
   const cosa = contable ? racion!.nombre.slice(2) : ''
   const paso = modo === 'raciones' ? (contable ? 1 : 0.5) : 10
 
+  const previo = useRef<{ texto: string; generado: string } | null>(null)
   const cambiarModo = (nuevo: 'raciones' | 'gramos') => {
     if (nuevo === modo || !racion) return
-    setTexto(nuevo === 'gramos' ? String(Math.round(gramos)) : String(Math.round((gramos / racion.gramos) * 2) / 2 || 1))
+    // Ir y volver sin tocar la cantidad deja exactamente la que había (130 g no pasa a ser 150 g)
+    const convertido = nuevo === 'gramos' ? String(Math.round(gramos)) : String(Math.round((gramos / racion.gramos) * 2) / 2 || 0.5)
+    const vuelta = previo.current?.generado === texto ? previo.current.texto : convertido
+    previo.current = { texto, generado: vuelta }
+    setTexto(vuelta)
     setModo(nuevo)
   }
   const mover = (d: number) => setTexto(String(Math.max(0, Math.round((cantidad + d) * 100) / 100)))
