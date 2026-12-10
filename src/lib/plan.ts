@@ -74,11 +74,37 @@ export function opcionesDeComida(
   comida: Comida,
   fecha: string,
   cat: Catalogo,
-  o: { menu: Extract<DiaPlan, { tipo: 'menu' }> | null; evitar: boolean; platos: Plato[]; compatibles: Plato[] },
+  o: { menu: Extract<DiaPlan, { tipo: 'menu' }> | null; evitar: boolean; platos: Plato[]; compatibles: Plato[]; mio?: Plato | null },
 ): Plato[] {
+  // Con tu propio plan: 1.ª opción, el plato que pusiste tú; después, dos recomendaciones por si ese día no te apetece
+  if (!o.menu && o.mio) return [o.mio, ...opcionesDelDia(comida, fecha, cat, o.evitar, o.platos).filter((p) => p.id !== o.mio!.id).slice(0, 2)]
   return o.menu
     ? [o.menu.platos[comida], ...opcionesDelDia(comida, fecha, cat, true, o.compatibles).slice(0, 2)]
     : opcionesDelDia(comida, fecha, cat, o.evitar, o.platos)
+}
+
+/** Qué plan se sigue: el de diciembre (menú fijo), uno hecho por ti, o ninguno (recomendaciones de cada día) */
+export type PlanTipo = 'diciembre' | 'mio' | 'ninguno'
+
+/** Tu plan: para cada día de la semana (0 = domingo … 6 = sábado) y comida, el id del plato elegido */
+export type MiPlan = Record<number, Partial<Record<Comida, string>>>
+
+/** El plato que has puesto tú para esa fecha y comida, si lo hay */
+export function platoMio(miPlan: MiPlan | null | undefined, fecha: string, comida: Comida): Plato | null {
+  const id = miPlan?.[aFecha(fecha).getDay()]?.[comida]
+  return (id && PLATOS.find((p) => p.id === id && p.comida === comida)) || null
+}
+
+/** Un plan de partida: para cada hueco, un plato distinto de los que encajan con tus gustos */
+export function planSugerido(platos: Plato[], semilla = 0): MiPlan {
+  const plan: MiPlan = {}
+  for (const c of COMIDAS) {
+    const pool = platos.filter((p) => p.comida === c)
+    if (!pool.length) continue
+    const paso = Math.max(1, Math.floor(pool.length / 7))
+    for (let d = 0; d < 7; d++) (plan[d] ??= {})[c] = pool[(semilla + d * paso) % pool.length].id
+  }
+  return plan
 }
 
 /** Qué objetivos mandan en los días de menú del plan: los del propio menú o los calculados con tu perfil */

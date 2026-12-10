@@ -9,7 +9,7 @@ import { quitarExtras, useExtras, type Extra } from '../extras'
 import { PLAN } from '../data/plan'
 import { PLATOS } from '../data/platos'
 import { recetaDe } from '../data/recetas'
-import { useCatalogo, useCopia, useGustos, useModoObjetivos, usePlanActivo } from '../hooks'
+import { useCatalogo, useCopia, useGustos, useMiPlan, useModoObjetivos, usePlanActivo } from '../hooks'
 import { estadoNutriente, macrosDe, textoAyuda, totalRegistros } from '../lib/calculo'
 import { paraDescongelar, textoDescongelar } from '../lib/descongelar'
 import { fechaLarga, numeroDia, sumarDias } from '../lib/fechas'
@@ -22,7 +22,7 @@ import {
   avisoProteina, COMIDAS_FUERA, escalarPlato, filtrarPlatos, hinchazonReciente, metaCena, metaComida, metaRestante, PROTEINA_EN_RUTA,
   type MetaCena, type PlatoEscalado,
 } from '../lib/recomendaciones'
-import { diaDePlan, HORARIO_AYUNO, objetivosDeFecha, opcionesDeComida, platoFijo, platoReducido, platosCompatibles } from '../lib/plan'
+import { diaDePlan, HORARIO_AYUNO, objetivosDeFecha, opcionesDeComida, platoFijo, platoMio, platoReducido, platosCompatibles } from '../lib/plan'
 import { COMIDAS, NOMBRE_COMIDA, type Alimento, type Comida, type Dia, type Perfil, type Meta, type Registro } from '../types'
 
 interface Tarjeta {
@@ -163,6 +163,7 @@ function DiaHoy(props: PropsHoy & { onPasar: (dir: number) => void }) {
   const evitar = hinchazonAlta || evitaHinchazon(perfil.metas)
   const planActivo = usePlanActivo()
   const modo = useModoObjetivos()
+  const miPlan = useMiPlan()
   const obj = useMemo(
     () => objetivosDeFecha(perfil, fecha, dia?.entreno, mapa, planActivo, modo),
     [perfil, fecha, dia?.entreno, mapa, planActivo, modo],
@@ -326,7 +327,8 @@ function DiaHoy(props: PropsHoy & { onPasar: (dir: number) => void }) {
 
       {COMIDAS.map((c) => {
         // Con menú del plan: 1.ª opción = plato del plan (cantidades fijas); las otras, alternativas compatibles
-        const opciones = opcionesDeComida(c, fecha, mapa, { menu, evitar, platos, compatibles })
+        const mio = platoMio(miPlan, fecha, c)
+        const opciones = opcionesDeComida(c, fecha, mapa, { menu, evitar, platos, compatibles, mio })
         const indice = opciones.length ? (dia?.opcion?.[c] ?? 0) % opciones.length : 0
         const restante = fuera ? metaRestante(c, obj, total, pendientes) : null
         const tuyos = extras.filter((e) => e.comida === c)
@@ -340,7 +342,7 @@ function DiaHoy(props: PropsHoy & { onPasar: (dir: number) => void }) {
           const fijo = delPlan && !restante?.ajuste
           return {
             rec: fijo ? (tuyos.length ? platoReducido(plato, mapa, sitio.kcal) : platoFijo(plato, mapa)) : escalarPlato(plato, meta, mapa),
-            titulo: delPlan ? PLAN.nombre : menu ? 'Alternativa compatible' : 'Recomendación',
+            titulo: delPlan ? PLAN.nombre : menu ? 'Alternativa compatible' : mio && i === 0 ? 'Mi plan' : 'Recomendación',
             reajuste: !restante && c === 'cena' && cena.reajustada && !delPlan ? cena.extraProt : 0,
             ajusteFuera: restante?.ajuste ?? 0,
           }

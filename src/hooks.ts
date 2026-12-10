@@ -4,7 +4,7 @@ import { ALIMENTOS } from './data/alimentos'
 import { db, leerPerfil } from './db'
 import { hoyISO } from './lib/fechas'
 import { GUSTOS_POR_DEFECTO, type Gustos } from './lib/recomendaciones'
-import type { ModoObjetivos } from './lib/plan'
+import type { MiPlan, ModoObjetivos, PlanTipo } from './lib/plan'
 import { diasSinCopia, ultimaCopia } from './copia'
 import type { Alimento, Perfil } from './types'
 
@@ -82,12 +82,29 @@ export function useOscuro(): boolean {
 
 /** ¿Seguir el plan de diciembre? (activado por defecto; se cambia en Ajustes) */
 export function usePlanActivo(): boolean {
-  const fila = useLiveQuery(() => db.ajustes.get('planActivo'), [])
-  return (fila?.valor as boolean | undefined) ?? true
+  return usePlanTipo() === 'diciembre'
 }
 
-export function guardarPlanActivo(activo: boolean): Promise<string> {
-  return db.ajustes.put({ clave: 'planActivo', valor: activo })
+/** Qué plan se sigue. Quien venía de antes: el de diciembre si lo tenía activado, ninguno si no */
+export function usePlanTipo(): PlanTipo {
+  const tipo = useLiveQuery(() => db.ajustes.get('planTipo'), [])
+  const activo = useLiveQuery(() => db.ajustes.get('planActivo'), [])
+  return (tipo?.valor as PlanTipo | undefined) ?? (((activo?.valor as boolean | undefined) ?? true) ? 'diciembre' : 'ninguno')
+}
+
+export async function guardarPlanTipo(tipo: PlanTipo): Promise<void> {
+  await db.ajustes.bulkPut([{ clave: 'planTipo', valor: tipo }, { clave: 'planActivo', valor: tipo === 'diciembre' }])
+}
+
+/** Tu propio plan (null si no sigues uno hecho por ti) */
+export function useMiPlan(): MiPlan | null {
+  const tipo = usePlanTipo()
+  const fila = useLiveQuery(() => db.ajustes.get('miPlan'), [])
+  return useMemo(() => (tipo === 'mio' ? ((fila?.valor as MiPlan | undefined) ?? {}) : null), [tipo, fila])
+}
+
+export function guardarMiPlan(plan: MiPlan): Promise<string> {
+  return db.ajustes.put({ clave: 'miPlan', valor: plan })
 }
 
 /** Gustos para las recomendaciones: lo que no te gusta y si prefieres cocinar poco */

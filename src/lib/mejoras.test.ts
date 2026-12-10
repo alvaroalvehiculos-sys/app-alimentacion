@@ -386,4 +386,29 @@ describe('objetivos personales', () => {
     expect(mio.prot).toBe(150)
     expect(mio.hc).toBe(Math.round((2000 - 150 * 4 - 64 * 9) / 4))
   })
+
+  it('gustos por grupos y plan propio', async () => {
+    const { filtrarPlatos, GRUPOS_GUSTO, GUSTOS_POR_DEFECTO } = await import('./recomendaciones')
+    const { PLATOS } = await import('../data/platos')
+    const { ALIMENTOS_POR_ID } = await import('../data/alimentos')
+    const { platoMio, planSugerido, opcionesDeComida } = await import('./plan')
+    for (const g of GRUPOS_GUSTO) for (const id of g.alimentos) expect(ALIMENTOS_POR_ID.has(id), `${g.id}: ${id}`).toBe(true)
+    const base = { ...GUSTOS_POR_DEFECTO, cocinarPoco: false, pocoPescado: false, noMeGusta: [] }
+    const sinLacteos = filtrarPlatos(PLATOS, { ...base, evito: ['lacteos'] })
+    expect(sinLacteos.length).toBeGreaterThan(20)
+    expect(sinLacteos.some((p) => p.items.some((i) => ['whey', 'skyr', 'cottage'].includes(i.alimento)))).toBe(false)
+    const vege = filtrarPlatos(PLATOS, { ...base, evito: ['vegetariano'] })
+    expect(vege.some((p) => p.items.some((i) => /pollo|atun|salmon|ternera/.test(i.alimento)))).toBe(false)
+    // plan propio: 2026-12-14 es lunes
+    const plan = planSugerido(PLATOS)
+    expect(Object.keys(plan)).toHaveLength(7)
+    const cena = PLATOS.find((p) => p.comida === 'cena')!
+    const mio = platoMio({ 1: { cena: cena.id } }, '2026-12-14', 'cena')
+    expect(mio?.id).toBe(cena.id)
+    expect(platoMio({ 1: { cena: cena.id } }, '2026-12-15', 'cena')).toBeNull()
+    expect(platoMio({ 1: { cena: 'no-existe' } }, '2026-12-14', 'cena')).toBeNull()
+    const ops = opcionesDeComida('cena', '2026-12-14', ALIMENTOS_POR_ID, { menu: null, evitar: false, platos: PLATOS, compatibles: PLATOS, mio })
+    expect(ops[0].id).toBe(cena.id)
+    expect(new Set(ops.map((o) => o.id)).size).toBe(ops.length)
+  })
 })

@@ -79,7 +79,37 @@ export interface Gustos {
   cocinarPoco: boolean
   /** No recomendar pescado que haya que cocinar (se mantienen latas, gambas cocidas y el rebozado de freidora) */
   pocoPescado: boolean
+  /** Grupos enteros que no quieres (ids de GRUPOS_GUSTO): «sin lácteos», «sin cerdo»… */
+  evito?: string[]
 }
+
+const CERDO = ['lomo-cerdo', 'solomillo-cerdo', 'lomo-crudo', 'jamon-serrano', 'jamon-cocido', 'lomo-embuchado', 'chorizo', 'salchichas', 'bacon']
+const CARNE_ROJA = ['ternera-magra', 'ternera-cruda', 'carne-picada']
+const AVES = ['pechuga-pollo', 'pechuga-pavo', 'muslo-pollo', 'pollo-asado', 'pollo-crudo', 'pavo-crudo', 'pavo-lonchas', 'conejo']
+const MARISCO = ['gambas', 'sepia', 'mejillones', 'pulpo']
+const PESCADO = ['salmon', 'salmon-ahumado', 'salmon-crudo', 'trucha', 'merluza', 'merluza-rebozada', 'bacalao', 'dorada', 'lubina', 'atun-natural', 'atun-aceite', 'atun-fresco', 'sardinas-lata', 'caballa-lata']
+const POLVOS = ['whey', 'proteina-vegetal', 'batido-proteico']
+const LACTEOS = [
+  'yogur-griego', 'yogur-griego-0', 'skyr', 'queso-batido', 'kefir', 'leche-sin-lactosa', 'leche-semi', 'leche-entera', 'requeson', 'cottage',
+  'nata-sin-lactosa', 'cottage-sin-lactosa', 'yogur-griego-proteico', 'queso-burgos', 'mozzarella', 'queso-curado', 'queso-light', 'yogur-natural',
+  'yogur-proteinas', 'yogur-sin-lactosa', 'yogur-sabores', 'queso-rallado', 'whey', 'batido-proteico',
+]
+
+/** Opciones de «Mis gustos»: cada una aparta de las recomendaciones todos los platos que lleven algo del grupo */
+export const GRUPOS_GUSTO: { id: string; nombre: string; detalle: string; alimentos: string[] }[] = [
+  { id: 'vegetariano', nombre: 'Sin carne ni pescado', detalle: 'vegetariano: huevos, lácteos, tofu y legumbres', alimentos: [...CERDO, ...CARNE_ROJA, ...AVES, ...PESCADO, ...MARISCO] },
+  { id: 'pescado', nombre: 'Nada de pescado', detalle: 'ni fresco ni de lata', alimentos: PESCADO },
+  { id: 'marisco', nombre: 'Sin marisco', detalle: 'gambas, sepia, mejillones, pulpo', alimentos: MARISCO },
+  { id: 'carne-roja', nombre: 'Sin carne roja', detalle: 'ternera y carne picada', alimentos: CARNE_ROJA },
+  { id: 'cerdo', nombre: 'Sin cerdo', detalle: 'lomo, jamón, embutido', alimentos: CERDO },
+  { id: 'huevo', nombre: 'Sin huevo', detalle: 'ni huevos ni claras', alimentos: ['huevo', 'clara'] },
+  { id: 'lacteos', nombre: 'Sin lácteos', detalle: 'yogur, queso, leche y whey', alimentos: LACTEOS },
+  { id: 'polvos', nombre: 'Sin batidos de proteína', detalle: 'solo comida normal, sin proteína en polvo', alimentos: POLVOS },
+  { id: 'pan', nombre: 'Sin pan ni pasta', detalle: 'tampoco cuscús ni tortillas de trigo', alimentos: ['pan-masa-madre', 'pan-blanco', 'pan-integral', 'pan-molde', 'pan-sin-gluten', 'pasta-cocida', 'pasta-cruda', 'pasta-sin-gluten', 'cuscus', 'tortilla-trigo'] },
+  { id: 'legumbres', nombre: 'Sin legumbres', detalle: 'lentejas, garbanzos, alubias', alimentos: ['lentejas', 'garbanzos', 'alubias', 'guisantes', 'hummus'] },
+  { id: 'soja', nombre: 'Sin tofu ni soja', detalle: 'tofu, tempeh, seitán', alimentos: ['tofu', 'tempeh', 'seitan', 'soja-texturizada', 'edamame', 'bebida-soja'] },
+  { id: 'frutos-secos', nombre: 'Sin frutos secos', detalle: 'nueces, almendras, cacahuete', alimentos: ['nueces', 'almendras', 'cacahuetes', 'anacardos', 'pistachos', 'mantequilla-cacahuete'] },
+]
 
 /** Pescado que hay que cocinar */
 export const PESCADO_FRESCO = ['salmon', 'salmon-crudo', 'trucha', 'merluza', 'bacalao', 'dorada', 'lubina', 'atun-fresco', 'sepia', 'pulpo', 'mejillones']
@@ -92,7 +122,11 @@ export const MINUTOS_COCINAR_POCO = 15
  * deja solo los rápidos (si en una comida quedan menos de 6, se mantienen todos los de esa comida).
  */
 export function filtrarPlatos(platos: Plato[], gustos: Gustos): Plato[] {
-  const fuera = new Set([...gustos.noMeGusta, ...(gustos.pocoPescado ? PESCADO_FRESCO : [])])
+  const fuera = new Set([
+    ...gustos.noMeGusta,
+    ...(gustos.pocoPescado ? PESCADO_FRESCO : []),
+    ...GRUPOS_GUSTO.filter((g) => gustos.evito?.includes(g.id)).flatMap((g) => g.alimentos),
+  ])
   const validos = platos.filter((p) => !p.items.some((i) => fuera.has(i.alimento)))
   if (!gustos.cocinarPoco) return validos
   return (['desayuno', 'comida', 'cena', 'snack'] as Comida[]).flatMap((c) => {

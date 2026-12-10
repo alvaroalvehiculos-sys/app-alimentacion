@@ -1,23 +1,39 @@
-import { useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import FormularioPerfil, { perfilValido } from '../components/FormularioPerfil'
 import { avisar, Segmentos } from '../components/ui'
 import { guardarCopia } from '../copia'
 import { borrarTodo, guardarPerfil, importarDatos } from '../db'
 import { PLAN } from '../data/plan'
 import {
-  guardarGustos, guardarModoObjetivos, guardarPlanActivo, useCatalogo, useCopia, useGustos, useModoObjetivos, usePlanActivo, useTema, type Tema,
+  guardarGustos, guardarMiPlan, guardarModoObjetivos, guardarPlanTipo, useCatalogo, useCopia, useGustos, useMiPlan, useModoObjetivos, usePlanTipo, useTema, type Tema,
 } from '../hooks'
-import type { ModoObjetivos } from '../lib/plan'
+import { planSugerido, type ModoObjetivos, type PlanTipo } from '../lib/plan'
+import { PLATOS } from '../data/platos'
+import { filtrarPlatos, GRUPOS_GUSTO } from '../lib/recomendaciones'
 import { fechaCorta } from '../lib/fechas'
-import type { Perfil } from '../types'
+import { COMIDAS, NOMBRE_COMIDA, type Perfil } from '../types'
+
+const DIAS_SEMANA: [n: number, corto: string, largo: string][] = [[1, 'L', 'lunes'], [2, 'M', 'martes'], [3, 'X', 'miércoles'], [4, 'J', 'jueves'], [5, 'V', 'viernes'], [6, 'S', 'sábado'], [0, 'D', 'domingo']]
+const sinTildes = (t: string) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
 
 export default function Ajustes({ perfil }: { perfil: Perfil }) {
   const [borrador, setBorrador] = useState<Partial<Perfil>>(perfil)
   const [tema, setTema] = useTema()
   const archivo = useRef<HTMLInputElement>(null)
-  const planActivo = usePlanActivo()
+  const planTipo = usePlanTipo()
+  const planActivo = planTipo === 'diciembre'
+  const miPlan = useMiPlan() ?? {}
+  const [diaPlan, setDiaPlan] = useState(1)
+  const [semilla, setSemilla] = useState(0)
   const gustos = useGustos()
-  const { mapa } = useCatalogo()
+  const { mapa, lista } = useCatalogo()
+  const [busca, setBusca] = useState('')
+  const platosValidos = useMemo(() => filtrarPlatos(PLATOS, gustos), [gustos])
+  const encontrados = useMemo(() => {
+    const t = sinTildes(busca.trim())
+    if (t.length < 2) return []
+    return lista.filter((a) => sinTildes(a.nombre).includes(t) && !gustos.noMeGusta.includes(a.id)).slice(0, 6)
+  }, [busca, lista, gustos.noMeGusta])
   const modo = useModoObjetivos()
   const { ultima } = useCopia()
   const diasCopia = ultima == null ? null : Math.floor((Date.now() - ultima) / 86_400_000)
@@ -57,17 +73,82 @@ export default function Ajustes({ perfil }: { perfil: Perfil }) {
         </p>
       )}
 
-      <section className="tarjeta">
-        <label className="flex items-start gap-3">
-          <input type="checkbox" className="mt-1 h-5 w-5 accent-emerald-600" checked={planActivo} onChange={(e) => guardarPlanActivo(e.target.checked)} />
-          <span>
-            <span className="block font-bold">Seguir el {PLAN.nombre.toLowerCase()}</span>
-            <span className="tenue block text-xs">
-              Del {fechaCorta(PLAN.desde)} al {fechaCorta(PLAN.hasta)}: menú fijo de lunes a sábado (bajo en FODMAP, sin pan), domingos y
-              festivos libres. Si lo desactivas, vuelven las recomendaciones normales.
-            </span>
-          </span>
-        </label>
+      <section className="tarjeta" id="mi-plan">
+        <h2 className="font-bold">Mi plan de comidas</h2>
+        <p className="tenue mb-2 text-xs">Elige qué quieres que te ponga la app cada día en «Hoy» y en la lista de la compra.</p>
+        <Segmentos<PlanTipo>
+          etiqueta="Qué plan sigo"
+          valor={planTipo}
+          onCambio={guardarPlanTipo}
+          opciones={[{ valor: 'diciembre', texto: 'El de diciembre' }, { valor: 'mio', texto: 'El mío' }, { valor: 'ninguno', texto: 'Ninguno' }]}
+        />
+        <p className="tenue mt-2 text-xs">
+          {planTipo === 'diciembre' && <>
+            <b>{PLAN.nombre}.</b> Del {fechaCorta(PLAN.desde)} al {fechaCorta(PLAN.hasta)}: menú fijo de lunes a sábado (bajo en FODMAP, sin pan),
+            domingos y festivos libres.
+          </>}
+          {planTipo === 'mio' && <><b>Lo defines tú.</b> Eliges qué plato quieres cada día de la semana y la app ajusta las cantidades a tus objetivos.</>}
+          {planTipo === 'ninguno' && <><b>Sin plan.</b> La app te recomienda cada día platos distintos según tus objetivos y tus gustos.</>}
+        </p>
+        {planTipo === 'mio' && (
+          <div className="mt-3 space-y-3" data-miplan>
+            <div className="flex gap-2">
+              <button
+                className="btn-suave flex-1 !text-sm"
+                onClick={async () => {
+                  if (Object.values(miPlan).some((d) => Object.keys(d).length) && !confirm('Se cambian todos los platos de tu plan por otras ideas. ¿Seguir?')) return
+                  await guardarMiPlan(planSugerido(platosValidos, semilla))
+                  setSemilla(semilla + 3)
+                  avisar('Plan rellenado. Cambia lo que no te guste')
+                }}
+              >
+                ✨ Rellénamelo con ideas
+              </button>
+              <button
+                className="btn-suave !text-sm"
+                onClick={() => { if (confirm('¿Vaciar todo tu plan?')) guardarMiPlan({}) }}
+              >
+                Vaciar
+              </button>
+            </div>
+            <div className="flex gap-1" role="group" aria-label="Día de la semana">
+              {DIAS_SEMANA.map(([n, corto, largo]) => (
+                <button
+                  key={n}
+                  aria-pressed={diaPlan === n}
+                  aria-label={largo}
+                  onClick={() => setDiaPlan(n)}
+                  className={`min-h-10 flex-1 rounded-lg text-sm font-semibold ${diaPlan === n ? 'bg-emerald-600 text-white' : 'bg-stone-100 dark:bg-neutral-800'}`}
+                >
+                  {corto}
+                  <span className="block text-[9px] font-normal leading-none">{Object.keys(miPlan[n] ?? {}).length}/4</span>
+                </button>
+              ))}
+            </div>
+            {COMIDAS.map((c) => (
+              <div key={c}>
+                <label className="etiqueta" htmlFor={`plan-${c}`}>{NOMBRE_COMIDA[c]} del {DIAS_SEMANA.find(([n]) => n === diaPlan)![2]}</label>
+                <select
+                  id={`plan-${c}`}
+                  className="w-full rounded-xl border border-stone-300 bg-white p-2.5 text-sm dark:border-neutral-700 dark:bg-neutral-900"
+                  value={miPlan[diaPlan]?.[c] ?? ''}
+                  onChange={(e) => {
+                    const dia = { ...(miPlan[diaPlan] ?? {}) }
+                    if (e.target.value) dia[c] = e.target.value
+                    else delete dia[c]
+                    guardarMiPlan({ ...miPlan, [diaPlan]: dia })
+                  }}
+                >
+                  <option value="">Lo que recomiende la app</option>
+                  {PLATOS.filter((x) => x.comida === c).map((x) => <option key={x.id} value={x.id}>{x.nombre}</option>)}
+                </select>
+              </div>
+            ))}
+            <p className="tenue text-xs">
+              Se guarda solo. Tu plato sale el primero en «Hoy» ese día de la semana; deslizando tienes otras dos opciones por si no te apetece.
+            </p>
+          </div>
+        )}
         {planActivo && (
           <div className="mt-3">
             <p className="text-sm font-semibold">Objetivos en los días del plan</p>
@@ -122,10 +203,54 @@ export default function Ajustes({ perfil }: { perfil: Perfil }) {
           </span>
         </label>
         <div>
-          <p className="text-sm font-semibold">No me gusta</p>
-          <p className="tenue text-xs">
-            No salen en las recomendaciones. Para añadir uno: búscalo en «Añadir», ábrelo y marca «No me gusta».
+          <p className="text-sm font-semibold">No como…</p>
+          <p className="tenue mb-2 text-xs">Marca lo que no quieres y dejan de salir los platos que lo lleven.</p>
+          <div className="grid grid-cols-2 gap-2" data-grupos>
+            {GRUPOS_GUSTO.map((g) => {
+              const activo = !!gustos.evito?.includes(g.id)
+              return (
+                <button
+                  key={g.id}
+                  aria-pressed={activo}
+                  onClick={() => guardarGustos({ ...gustos, evito: activo ? gustos.evito!.filter((x) => x !== g.id) : [...(gustos.evito ?? []), g.id] })}
+                  className={`rounded-xl border p-2 text-left transition ${activo ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/60' : 'border-stone-300 dark:border-neutral-700'}`}
+                >
+                  <span className="block text-[13px] font-semibold leading-tight">{activo ? '✓ ' : ''}{g.nombre}</span>
+                  <span className="tenue block text-[11px] leading-tight">{g.detalle}</span>
+                </button>
+              )
+            })}
+          </div>
+          <p className={`mt-2 text-xs ${COMIDAS.some((c) => platosValidos.filter((x) => x.comida === c).length < 3) ? 'font-semibold text-amber-700 dark:text-amber-400' : 'tenue'}`} data-quedan>
+            Con tus gustos te quedan {platosValidos.length} platos: {COMIDAS.map((c) => `${platosValidos.filter((x) => x.comida === c).length} de ${NOMBRE_COMIDA[c].toLowerCase()}`).join(', ')}.
+            {COMIDAS.some((c) => platosValidos.filter((x) => x.comida === c).length < 3) && ' Son muy pocos: quita alguna restricción para tener variedad.'}
           </p>
+        </div>
+        <div>
+          <p className="text-sm font-semibold">Otro: lo escribo yo</p>
+          <p className="tenue mb-2 text-xs">Busca cualquier alimento que no te guste y tócalo para apartarlo.</p>
+          <input
+            id="busca-gusto" className="w-full rounded-xl border border-stone-300 bg-white p-2.5 text-sm dark:border-neutral-700 dark:bg-neutral-900"
+            placeholder="Por ejemplo: brócoli, atún, champiñones…" value={busca} onChange={(e) => setBusca(e.target.value)}
+          />
+          {encontrados.length > 0 && (
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {encontrados.map((al) => (
+                <button
+                  key={al.id}
+                  className="chip bg-emerald-100 !px-3 !py-1.5 !text-xs text-emerald-900 dark:bg-emerald-950 dark:text-emerald-100"
+                  onClick={() => { guardarGustos({ ...gustos, noMeGusta: [...gustos.noMeGusta, al.id] }); setBusca('') }}
+                >
+                  + {al.nombre}
+                </button>
+              ))}
+            </div>
+          )}
+          {busca.trim().length >= 2 && encontrados.length === 0 && <p className="tenue mt-2 text-xs">No encuentro ningún alimento con ese nombre.</p>}
+        </div>
+        <div>
+          <p className="text-sm font-semibold">No me gusta</p>
+          <p className="tenue text-xs">No salen en las recomendaciones. Toca uno para quitarlo de la lista.</p>
           <div className="mt-2 flex flex-wrap gap-1.5">
             {gustos.noMeGusta.length === 0 && <span className="tenue text-sm">Nada por ahora.</span>}
             {gustos.noMeGusta.map((id) => (
