@@ -3,7 +3,7 @@ import FichaElaboracion from '../components/Elaboracion'
 import { lazy, Suspense, useMemo, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import HojaAlimento from '../components/HojaAlimento'
-import { avisar, CampoNumero, Etiquetas, fmt, Hoja, MacrosLinea } from '../components/ui'
+import { avisar, CampoNumero, Etiquetas, fmt, fmt1, Hoja, MacrosLinea } from '../components/ui'
 import { esAltaProteina } from '../data/alimentos'
 import { estimarCasero } from '../data/caseros'
 import { apuntar, apuntarVarios, db } from '../db'
@@ -63,6 +63,18 @@ export default function Anadir(props: {
       .sort((a, b) => Number(normalizar(b.nombre).startsWith(q)) - Number(normalizar(a.nombre).startsWith(q)))
   }, [q, lista])
 
+  // Lo que ya hay apuntado en esta comida: para marcarlo como «añadido» y poder sumar o quitar de uno en uno
+  const deLaComida = useLiveQuery(async () => (await db.registros.where('fecha').equals(fecha).toArray()).filter((r) => r.comida === comida), [fecha, comida]) ?? []
+  const [habitualesHechas, setHabitualesHechas] = useState<number[]>([])
+  /** Suma (o resta) `gramos` al apunte de ese alimento en esta comida; si se queda en nada, lo borra */
+  const mover = async (a: Alimento, gramos: number) => {
+    const ya = deLaComida.filter((r) => r.alimentoId === a.id).at(-1)
+    if (!ya) return gramos > 0 ? apuntar(fecha, comida, a, gramos) : undefined
+    const total = Math.round((ya.gramos + gramos) * 10) / 10
+    if (total > 0.5) await db.registros.update(ya.id!, { gramos: total })
+    else await db.registros.delete(ya.id!)
+  }
+
   const anadir = async (a: Alimento, gramos: number) => {
     await apuntar(fecha, comida, a, gramos)
     avisar(`${a.nombre}: añadido a ${NOMBRE_COMIDA[comida].toLowerCase()}`)
@@ -84,13 +96,26 @@ export default function Anadir(props: {
           </span>
           <span className="mt-0.5 flex flex-wrap gap-1"><Etiquetas a={a} /></span>
         </button>
-        <button
-          className="btn-primario w-11 !px-0 text-xl"
-          onClick={() => anadir(a, g)}
-          aria-label={`Añadir ${fmt(g)} g de ${a.nombre}`}
-        >
-          +
-        </button>
+        {(() => {
+          const total = deLaComida.filter((r) => r.alimentoId === a.id).reduce((t, r) => t + r.gramos, 0)
+          if (!total) return (
+            <button className="btn-primario w-11 !px-0 text-xl" onClick={() => mover(a, g)} aria-label={`Añadir ${fmt(g)} g de ${a.nombre}`}>
+              +
+            </button>
+          )
+          const contable = /^1 /.test(a.racion.nombre)
+          const gris = 'min-h-11 w-10 rounded-xl bg-stone-200 text-base font-bold text-stone-700 dark:bg-neutral-700 dark:text-stone-200'
+          return (
+            <div className="flex shrink-0 items-center gap-1" data-anadido={a.id}>
+              <button className={gris} onClick={() => mover(a, -g)} aria-label={`Quitar ${fmt(g)} g de ${a.nombre}`}>−1</button>
+              <span className="min-w-14 rounded-xl bg-stone-200 px-1.5 py-1 text-center leading-tight text-stone-600 dark:bg-neutral-700 dark:text-stone-300" role="status">
+                <span className="block text-[10px] font-semibold">✓ Añadido</span>
+                <span className="block text-sm font-bold tabular-nums">{contable ? `${fmt1(total / a.racion.gramos)} ud.` : `${fmt(total)} g`}</span>
+              </span>
+              <button className={gris} onClick={() => mover(a, g)} aria-label={`Añadir ${fmt(g)} g más de ${a.nombre}`}>+1</button>
+            </div>
+          )
+        })()}
       </li>
     )
   }
@@ -158,13 +183,14 @@ export default function Anadir(props: {
                 </div>
                 <button className="tenue min-h-11 w-9 text-lg" onClick={() => confirm(`¿Borrar «${h.nombre}»?`) && db.habituales.delete(h.id!)} aria-label={`Borrar ${h.nombre}`}>✕</button>
                 <button
-                  className="btn-primario"
+                  className={habitualesHechas.includes(h.id!) ? 'min-h-11 rounded-xl bg-stone-200 px-3 text-sm font-semibold text-stone-600 dark:bg-neutral-700 dark:text-stone-300' : 'btn-primario'}
                   onClick={async () => {
                     await apuntarVarios(fecha, comida, h.items, mapa)
+                    setHabitualesHechas((l) => [...l, h.id!])
                     avisar(`${h.nombre}: añadida a ${NOMBRE_COMIDA[comida].toLowerCase()}`)
                   }}
                 >
-                  + Añadir
+                  {habitualesHechas.includes(h.id!) ? '✓ Añadida' : '+ Añadir'}
                 </button>
               </li>
             ))}

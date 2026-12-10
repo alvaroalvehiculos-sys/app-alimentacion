@@ -26,7 +26,10 @@ export default function HojaAlimento(props: {
   const cantidad = Number(texto.replace(',', '.')) || 0
   const gramos = modo === 'raciones' && racion ? cantidad * racion.gramos : cantidad
   const m = macrosDe(props.por100, gramos)
-  const paso = modo === 'raciones' ? 0.5 : 10
+  // «1 filete», «1 huevo», «1 lata»…: se cuenta de uno en uno
+  const contable = !!racion && /^1 /.test(racion.nombre)
+  const cosa = contable ? racion!.nombre.slice(2) : ''
+  const paso = modo === 'raciones' ? (contable ? 1 : 0.5) : 10
 
   const cambiarModo = (nuevo: 'raciones' | 'gramos') => {
     if (nuevo === modo || !racion) return
@@ -50,14 +53,14 @@ export default function HojaAlimento(props: {
           valor={modo}
           onCambio={cambiarModo}
           opciones={[
-            { valor: 'raciones', texto: `Raciones (${racion.nombre} = ${racion.gramos} g)` },
+            { valor: 'raciones', texto: `${contable ? 'Unidades' : 'Raciones'} (${racion.nombre} = ${racion.gramos} g)` },
             { valor: 'gramos', texto: 'Gramos' },
           ]}
         />
       )}
 
       <div className="mt-3 flex items-center gap-2">
-        <button className="btn-suave !min-h-14 w-14 text-2xl" onClick={() => mover(-paso)} aria-label="Menos">−</button>
+        <button className="btn-suave !min-h-14 w-14 text-2xl" onClick={() => mover(-paso)} aria-label="Menos">{contable && modo === 'raciones' ? '−1' : '−'}</button>
         <div className="relative flex-1">
           <input
             className="campo !min-h-14 text-center text-2xl font-bold tabular-nums"
@@ -68,12 +71,26 @@ export default function HojaAlimento(props: {
             onChange={(e) => /^\d*[.,]?\d*$/.test(e.target.value) && setTexto(e.target.value)}
           />
           <span className="tenue pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm">
-            {modo === 'raciones' ? 'rac.' : 'g'}
+            {modo === 'raciones' ? (contable ? 'ud.' : 'rac.') : 'g'}
           </span>
         </div>
-        <button className="btn-suave !min-h-14 w-14 text-2xl" onClick={() => mover(paso)} aria-label="Más">+</button>
+        <button className="btn-suave !min-h-14 w-14 text-2xl" onClick={() => mover(paso)} aria-label="Más">{contable && modo === 'raciones' ? '+1' : '+'}</button>
       </div>
-      {modo === 'raciones' && <p className="tenue mt-1 text-center text-xs">= {fmt(gramos)} g</p>}
+      {modo === 'raciones' && <p className="tenue mt-1 text-center text-xs">{contable ? `${texto || 0} × ${cosa} ` : ''}= {fmt(gramos)} g</p>}
+      {modo === 'raciones' && contable && (
+        <div className="mt-2 flex gap-1.5" role="group" aria-label="Cuántas unidades">
+          {[1, 2, 3, 4, 5, 6].map((n) => (
+            <button
+              key={n}
+              aria-pressed={cantidad === n}
+              onClick={() => setTexto(String(n))}
+              className={`min-h-11 flex-1 rounded-lg text-base font-bold ${cantidad === n ? 'bg-emerald-600 text-white' : 'bg-stone-100 dark:bg-neutral-800'}`}
+            >
+              {n}
+            </button>
+          ))}
+        </div>
+      )}
 
       <div className="mt-4 grid grid-cols-5 gap-1.5 text-center">
         {(
