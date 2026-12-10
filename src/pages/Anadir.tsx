@@ -104,15 +104,17 @@ export default function Anadir(props: {
             </button>
           )
           const contable = /^1 /.test(a.racion.nombre)
+          // Una vez añadido, +1 y −1 van siempre de ración en ración (en «Recientes» `g` es lo último apuntado y crecería solo)
+          const paso = a.racion.gramos
           const gris = 'min-h-11 w-10 rounded-xl bg-stone-200 text-base font-bold text-stone-700 dark:bg-neutral-700 dark:text-stone-200'
           return (
             <div className="flex shrink-0 items-center gap-1" data-anadido={a.id}>
-              <button className={gris} onClick={() => mover(a, -g)} aria-label={`Quitar ${fmt(g)} g de ${a.nombre}`}>−1</button>
+              <button className={gris} onClick={() => mover(a, -paso)} aria-label={`Quitar ${fmt(paso)} g de ${a.nombre}`}>−1</button>
               <span className="min-w-14 rounded-xl bg-stone-200 px-1.5 py-1 text-center leading-tight text-stone-600 dark:bg-neutral-700 dark:text-stone-300" role="status">
                 <span className="block text-[10px] font-semibold">✓ Añadido</span>
                 <span className="block text-sm font-bold tabular-nums">{contable ? `${fmt1(total / a.racion.gramos)} ud.` : `${fmt(total)} g`}</span>
               </span>
-              <button className={gris} onClick={() => mover(a, g)} aria-label={`Añadir ${fmt(g)} g más de ${a.nombre}`}>+1</button>
+              <button className={gris} onClick={() => mover(a, paso)} aria-label={`Añadir ${fmt(paso)} g más de ${a.nombre}`}>+1</button>
             </div>
           )
         })()}
