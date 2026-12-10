@@ -81,6 +81,16 @@ export default function Ajustes({ perfil }: { perfil: Perfil }) {
               onCambio={guardarModoObjetivos}
               opciones={[{ valor: 'plan', texto: 'Los del plan' }, { valor: 'calculado', texto: 'Los de mi perfil' }]}
             />
+            <p className="tenue mt-2 text-xs">
+              {Object.values(perfil.manual ?? {}).some((v) => v != null) ? 'Las cifras que has escrito tú se respetan siempre, también en los días del plan. ' : ''}
+              Para cambiar tus objetivos o poner tus propias cifras:{' '}
+              <button
+                className="font-semibold text-emerald-700 underline dark:text-emerald-400"
+                onClick={() => document.getElementById('mis-objetivos')?.scrollIntoView({ behavior: 'smooth' })}
+              >
+                ir a «¿Cuáles son tus objetivos?»
+              </button>
+            </p>
           </div>
         )}
       </section>

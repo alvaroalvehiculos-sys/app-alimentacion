@@ -1,7 +1,7 @@
 import {
   EXTRA_ENTRENO_KCAL, gastoDiario, objetivosCalculados, objetivosDelDia, PROT_MAX_KG, PROT_MIN_KG,
 } from '../lib/calculo'
-import type { Actividad, Objetivos, Perfil } from '../types'
+import type { Actividad, Meta, Objetivos, Perfil } from '../types'
 import { CampoNumero, fmt, Segmentos } from './ui'
 import SelectorMetas from './SelectorMetas'
 import { deficitDe } from '../lib/metas'
@@ -38,6 +38,8 @@ export default function FormularioPerfil({ perfil, onCambio }: { perfil: Partial
   const finales = valido ? objetivosDelDia(perfil) : null
   const manual = perfil.manual ?? {}
   const hayManual = Object.values(manual).some((v) => v != null)
+  // Quien ya tenía cifras a mano de antes ve marcada «Otro: los defino yo»
+  const metasVista: Meta[] = hayManual && !perfil.metas?.includes('propio') ? [...(perfil.metas ?? []), 'propio'] : perfil.metas ?? []
 
   const setManual = (clave: keyof Objetivos, v: number | undefined) => {
     const m = { ...manual }
@@ -48,9 +50,44 @@ export default function FormularioPerfil({ perfil, onCambio }: { perfil: Partial
 
   return (
     <div className="space-y-4">
-      <section className="tarjeta space-y-2">
+      <section className="tarjeta space-y-2" id="mis-objetivos">
         <h2 className="font-bold">¿Cuáles son tus objetivos?</h2>
-        <SelectorMetas valor={perfil.metas ?? []} onCambio={(metas) => set({ metas })} />
+        <SelectorMetas
+          valor={metasVista}
+          onCambio={(metas) => set(metas.includes('propio') ? { metas } : { metas, manual: undefined })}
+          propio={
+            <div className="mt-2 space-y-2 rounded-xl border border-emerald-500/50 p-3" data-propio>
+              <p className="tenue text-xs">
+                Escribe lo que quieres tomar cada día. Lo que dejes vacío lo calcula la app (en gris ves su cifra).
+              </p>
+              {!calculados || !finales ? (
+                <p className="tenue text-sm">Rellena primero «Tus datos», aquí abajo.</p>
+              ) : (
+                <div className="grid grid-cols-3 gap-2">
+                  {CAMPOS_OBJETIVO.map((c) => (
+                    <div key={c.clave}>
+                      <label className="etiqueta" htmlFor={`obj-${c.clave}`}>
+                        {c.texto} ({c.unidad}){manual[c.clave] != null && ' ✎'}
+                      </label>
+                      <CampoNumero
+                        id={`obj-${c.clave}`}
+                        valor={manual[c.clave]}
+                        onCambio={(v) => setManual(c.clave, v)}
+                        placeholder={String(c.clave === 'hc' ? finales.hc : calculados[c.clave])}
+                        max={20000}
+                      />
+                    </div>
+                  ))}
+                </div>
+              )}
+              {hayManual && (
+                <button className="text-sm font-semibold text-emerald-700 dark:text-emerald-400" onClick={() => set({ manual: undefined })}>
+                  Borrar mis cifras
+                </button>
+              )}
+            </div>
+          }
+        />
       </section>
       <section className="tarjeta space-y-3">
         <h2 className="font-bold">Tus datos</h2>
@@ -131,14 +168,7 @@ export default function FormularioPerfil({ perfil, onCambio }: { perfil: Partial
       </section>
 
       <section className="tarjeta space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="font-bold">Objetivos diarios</h2>
-          {hayManual && (
-            <button className="text-sm font-semibold text-emerald-700 dark:text-emerald-400" onClick={() => set({ manual: undefined })}>
-              Volver a los calculados
-            </button>
-          )}
-        </div>
+        <h2 className="font-bold">Objetivos diarios</h2>
         {!calculados || !finales ? (
           <p className="tenue text-sm">Rellena tus datos y aquí verás tus objetivos calculados.</p>
         ) : (
@@ -149,27 +179,11 @@ export default function FormularioPerfil({ perfil, onCambio }: { perfil: Partial
                 const d = deficitDe(perfil.metas)
                 return d > 0 ? `Con tus objetivos comes un ${Math.round(d * 100)} % menos de eso.` : d < 0 ? `Con tus objetivos comes un ${Math.round(-d * 100)} % más de eso.` : 'Con tus objetivos comes lo mismo que gastas.'
               })()}{' '}
-              Puedes cambiar cualquier cifra a mano; vacía = calculada.
+              {hayManual ? 'Mandan las cifras que has escrito tú arriba, en «Otro: los defino yo».' : '¿Quieres otras cifras? Marca arriba «Otro: los defino yo» y escríbelas.'}
             </p>
-            <div className="grid grid-cols-3 gap-2">
-              {CAMPOS_OBJETIVO.map((c) => (
-                <div key={c.clave}>
-                  <label className="etiqueta" htmlFor={`obj-${c.clave}`}>
-                    {c.texto} ({c.unidad}){manual[c.clave] != null && ' ✎'}
-                  </label>
-                  <CampoNumero
-                    id={`obj-${c.clave}`}
-                    valor={manual[c.clave]}
-                    onCambio={(v) => setManual(c.clave, v)}
-                    placeholder={String(c.clave === 'hc' ? finales.hc : calculados[c.clave])}
-                    max={20000}
-                  />
-                </div>
-              ))}
-            </div>
-            <p className="text-sm">
-              Hoy por hoy: <b>{fmt(finales.kcal)} kcal</b> · <b className="text-emerald-700 dark:text-emerald-400">{finales.prot} g proteína</b> ·{' '}
-              {finales.hc} g hidratos · {finales.grasa} g grasas
+            <p className="text-sm" data-finales>
+              Cada día: <b>{fmt(finales.kcal)} kcal</b> · <b className="text-emerald-700 dark:text-emerald-400">{finales.prot} g proteína</b> ·{' '}
+              {finales.hc} g hidratos · {finales.grasa} g grasas · {finales.fibra} g fibra · {fmt(finales.agua)} ml agua
             </p>
           </>
         )}

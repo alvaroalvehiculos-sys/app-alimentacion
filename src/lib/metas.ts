@@ -6,9 +6,21 @@ export const METAS: { id: Meta; nombre: string; icono: string; detalle: string }
   { id: 'barriga', nombre: 'Barriga plana', icono: '🎯', detalle: 'algo menos de calorías, sin pasar hambre' },
   { id: 'hinchazon', nombre: 'Menos hinchazón', icono: '🍃', detalle: 'platos suaves, que sientan bien' },
   { id: 'grasa', nombre: 'Perder grasa', icono: '🔥', detalle: 'déficit más marcado, cuidando el músculo' },
+  { id: 'suave', nombre: 'Bajar de peso despacio', icono: '🐢', detalle: 'un 10 % menos de calorías, fácil de llevar' },
+  { id: 'definir', nombre: 'Definir (que se marque el músculo)', icono: '✂️', detalle: 'déficit marcado y la proteína al máximo' },
+  { id: 'recomposicion', nombre: 'Perder grasa y ganar músculo a la vez', icono: '🔄', detalle: 'déficit pequeño y la proteína al máximo' },
+  { id: 'volumen', nombre: 'Subir de peso (volumen)', icono: '📈', detalle: 'un 15 % más de calorías, sobre todo hidratos' },
+  { id: 'rendimiento', nombre: 'Rendir más entrenando', icono: '🏃', detalle: 'sin déficit, con hidratos para tener fuerza' },
+  { id: 'saciedad', nombre: 'No pasar hambre', icono: '🥗', detalle: 'más fibra y proteína, que llenan más' },
+  { id: 'digestion', nombre: 'Mejor digestión (ir bien al baño)', icono: '🌾', detalle: 'más fibra y más agua' },
+  { id: 'hidratacion', nombre: 'Beber más agua', icono: '💧', detalle: 'sube el objetivo de agua del día' },
   { id: 'mantener', nombre: 'Comer mejor y mantenerme', icono: '⚖️', detalle: 'sin déficit, comida ordenada' },
+  { id: 'propio', nombre: 'Otro: los defino yo', icono: '✍️', detalle: 'escribes tus propias cifras y la app las sigue' },
 ]
 export const MAX_METAS = 3
+
+/** «Otro: los defino yo» va aparte: no cuenta para el máximo ni cambia los cálculos; manda lo escrito a mano */
+export const sinPropio = (metas: Meta[] | undefined) => (metas ?? []).filter((m) => m !== 'propio')
 
 /** Quien ya usaba la app antes de elegir: el enfoque de siempre */
 export const DEFICIT_SIN_METAS = 0.15
@@ -17,37 +29,56 @@ const tiene = (metas: Meta[] | undefined, ...m: Meta[]) => m.some((x) => metas?.
 
 /**
  * Cuánto por debajo (o por encima, en negativo) del gasto diario se come.
- * Perder grasa manda; ganar músculo a la vez que se baja barriga suaviza el déficit; solo músculo es un pequeño superávit.
+ * Perder grasa manda; ganar músculo a la vez que se baja suaviza el déficit; solo músculo o volumen es superávit.
  */
 export function deficitDe(metas: Meta[] | undefined): number {
-  if (!metas?.length) return DEFICIT_SIN_METAS
-  const musculo = tiene(metas, 'musculo')
-  if (tiene(metas, 'grasa')) return musculo ? 0.15 : 0.2
+  if (!sinPropio(metas).length) return metas?.length ? 0 : DEFICIT_SIN_METAS
+  const musculo = tiene(metas, 'musculo', 'recomposicion')
+  if (tiene(metas, 'grasa', 'definir')) return musculo ? 0.15 : 0.2
   if (tiene(metas, 'barriga')) return musculo ? 0.1 : 0.15
+  if (tiene(metas, 'recomposicion', 'suave')) return 0.1
+  if (tiene(metas, 'volumen')) return -0.15
   if (musculo) return -0.08
   return 0
 }
 
 /** Proteína mínima por kilo según las metas (el ajuste del perfil puede subirla, no bajarla) */
 export function protMinDe(metas: Meta[] | undefined): number {
-  if (tiene(metas, 'musculo')) return 2
-  if (tiene(metas, 'grasa', 'barriga')) return 1.8
+  if (tiene(metas, 'definir', 'recomposicion')) return 2.2
+  if (tiene(metas, 'musculo', 'volumen', 'saciedad')) return 2
+  if (tiene(metas, 'grasa', 'barriga', 'suave', 'rendimiento')) return 1.8
   return 1.6
 }
+
+/** Fibra del día (g): más si se busca no pasar hambre o mejorar la digestión */
+export function fibraDe(metas: Meta[] | undefined): number {
+  if (tiene(metas, 'saciedad')) return 35
+  if (tiene(metas, 'digestion')) return 32
+  return 28
+}
+
+/** Agua (ml por kilo de peso) */
+export const aguaKgDe = (metas: Meta[] | undefined) => (tiene(metas, 'digestion', 'hidratacion') ? 40 : 35)
 
 /** Con «menos hinchazón», las recomendaciones evitan siempre lo que puede hinchar, no solo tras un mal día */
 export const evitaHinchazon = (metas: Meta[] | undefined) => tiene(metas, 'hinchazon')
 
 /** En cristiano: qué va a hacer la app con lo elegido */
 export function enfoqueDe(metas: Meta[] | undefined): string[] {
-  if (!metas?.length) return []
-  const d = deficitDe(metas)
+  const propio = tiene(metas, 'propio')
+  const m = sinPropio(metas)
   const lineas: string[] = []
-  if (d > 0) lineas.push(`Calorías: un ${Math.round(d * 100)} % por debajo de lo que gastas, para bajar grasa poco a poco${tiene(metas, 'musculo') ? ' sin frenar el músculo' : ''}.`)
-  else if (d < 0) lineas.push(`Calorías: un ${Math.round(-d * 100)} % por encima de lo que gastas, lo justo para construir músculo sin coger grasa de más.`)
-  else lineas.push('Calorías: las mismas que gastas, para mantenerte.')
-  lineas.push(`Proteína: al menos ${String(protMinDe(metas)).replace('.', ',')} g por kilo de peso, repartida en todas las comidas.`)
-  if (evitaHinchazon(metas)) lineas.push('Platos: siempre los que mejor sientan; se apartan los que llevan alimentos que suelen hinchar.')
+  if (m.length) {
+    const d = deficitDe(m)
+    if (d > 0) lineas.push(`Calorías: un ${Math.round(d * 100)} % por debajo de lo que gastas, para bajar grasa poco a poco${tiene(m, 'musculo', 'recomposicion') ? ' sin frenar el músculo' : ''}.`)
+    else if (d < 0) lineas.push(`Calorías: un ${Math.round(-d * 100)} % por encima de lo que gastas, ${tiene(m, 'volumen') ? 'para subir de peso' : 'lo justo para construir músculo sin coger grasa de más'}.`)
+    else lineas.push('Calorías: las mismas que gastas, para mantenerte.')
+    lineas.push(`Proteína: al menos ${String(protMinDe(m)).replace('.', ',')} g por kilo de peso, repartida en todas las comidas.`)
+    if (fibraDe(m) > 28) lineas.push(`Fibra: ${fibraDe(m)} g al día (lo normal son 28).`)
+    if (aguaKgDe(m) > 35) lineas.push('Agua: sube el objetivo de cada día.')
+    if (evitaHinchazon(m)) lineas.push('Platos: siempre los que mejor sientan; se apartan los que llevan alimentos que suelen hinchar.')
+  }
+  if (propio) lineas.push('Tus cifras: lo que escribas tú manda sobre lo que calcula la app.')
   return lineas
 }
 

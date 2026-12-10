@@ -87,6 +87,7 @@ export type ModoObjetivos = 'plan' | 'calculado'
 /**
  * Objetivos de una fecha. En los días de menú del plan (y con el modo «plan») son lo que suma el menú
  * de ese día, para que seguirlo al pie de la letra sea cumplir al 100 %. El resto de días, los calculados.
+ * Las cifras fijadas a mano («Otro: los defino yo») se respetan siempre.
  */
 export function objetivosDeFecha(
   perfil: Perfil,
@@ -101,7 +102,7 @@ export function objetivosDeFecha(
   if (plan?.tipo !== 'menu') return base
   const t = sumar(COMIDAS.map((c) => macrosItems(plan.platos[c].items, cat)))
   const extra = entreno ? EXTRA_ENTRENO_KCAL : 0
-  return {
+  const o: Objetivos = {
     kcal: Math.round(t.kcal) + extra,
     prot: Math.round(t.prot),
     hc: Math.round(t.hc) + Math.round(extra / 4),
@@ -109,4 +110,7 @@ export function objetivosDeFecha(
     fibra: Math.min(base.fibra, Math.round(t.fibra)),
     agua: base.agua,
   }
+  // Lo que la persona ha escrito a mano manda también en los días del plan
+  for (const k of Object.keys(o) as (keyof Objetivos)[]) if (perfil.manual?.[k] != null) o[k] = base[k]
+  return o
 }
