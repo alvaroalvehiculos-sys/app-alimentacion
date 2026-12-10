@@ -399,6 +399,15 @@ describe('objetivos personales', () => {
     expect(sinLacteos.some((p) => p.items.some((i) => ['whey', 'skyr', 'cottage'].includes(i.alimento)))).toBe(false)
     const vege = filtrarPlatos(PLATOS, { ...base, evito: ['vegetariano'] })
     expect(vege.some((p) => p.items.some((i) => /pollo|atun|salmon|ternera/.test(i.alimento)))).toBe(false)
+    // cuánto cocinar
+    const de = (cocina: 'minimo' | 'poco' | 'normal' | 'elaborado' | 'igual', c: string) => filtrarPlatos(PLATOS, { ...base, cocina }).filter((p) => p.comida === c)
+    expect(de('elaborado', 'comida').every((p) => (p.minutos ?? 0) >= 20)).toBe(true)
+    expect(de('elaborado', 'cena').length).toBeGreaterThanOrEqual(6)
+    expect(de('elaborado', 'desayuno')).toHaveLength(de('igual', 'desayuno').length)
+    expect(de('normal', 'cena').every((p) => (p.minutos ?? 0) <= 30)).toBe(true)
+    expect(de('minimo', 'comida').every((p) => (p.minutos ?? 0) <= 15)).toBe(true)
+    expect(de('minimo', 'desayuno').every((p) => (p.minutos ?? 0) <= 10)).toBe(true)
+    expect(filtrarPlatos(PLATOS, { ...base, cocinarPoco: true })).toEqual(filtrarPlatos(PLATOS, { ...base, cocina: 'poco' }))
     // plan propio: 2026-12-14 es lunes
     const plan = planSugerido(PLATOS)
     expect(Object.keys(plan)).toHaveLength(7)

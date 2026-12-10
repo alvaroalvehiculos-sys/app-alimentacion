@@ -77,6 +77,8 @@ export interface Gustos {
   noMeGusta: string[]
   /** Recomendar solo platos de 15 min o menos */
   cocinarPoco: boolean
+  /** Cuánto quieres cocinar. Si falta, sale de `cocinarPoco` (lo de antes): «poco» o «igual» */
+  cocina?: Cocina
   /** No recomendar pescado que haya que cocinar (se mantienen latas, gambas cocidas y el rebozado de freidora) */
   pocoPescado: boolean
   /** Grupos enteros que no quieres (ids de GRUPOS_GUSTO): «sin lácteos», «sin cerdo»… */
@@ -117,9 +119,27 @@ export const PESCADO_FRESCO = ['salmon', 'salmon-crudo', 'trucha', 'merluza', 'b
 export const GUSTOS_POR_DEFECTO: Gustos = { noMeGusta: ['coliflor'], cocinarPoco: true, pocoPescado: true }
 export const MINUTOS_COCINAR_POCO = 15
 
+export type Cocina = 'minimo' | 'poco' | 'normal' | 'elaborado' | 'igual'
+/** Opciones de «Cuánto quiero cocinar», de menos a más */
+export const COCINAS: { id: Cocina; nombre: string; detalle: string }[] = [
+  { id: 'minimo', nombre: 'Lo mínimo', detalle: '10 minutos como mucho: abrir, mezclar, microondas' },
+  { id: 'poco', nombre: 'Poco', detalle: '15 minutos o menos: plancha, freidora de aire, cosas ya hechas' },
+  { id: 'normal', nombre: 'Lo normal', detalle: 'hasta media hora en la cocina' },
+  { id: 'elaborado', nombre: 'Me gusta cocinar', detalle: 'en comida y cena salen las recetas más elaboradas: horno, guisos, salsas' },
+  { id: 'igual', nombre: 'Me da igual', detalle: 'salen todos los platos, rápidos y largos' },
+]
+export const cocinaDe = (g: Gustos): Cocina => g.cocina ?? (g.cocinarPoco ? 'poco' : 'igual')
+const ENCAJA: Record<Cocina, (min: number) => boolean> = {
+  minimo: (m) => m <= 10,
+  poco: (m) => m <= MINUTOS_COCINAR_POCO,
+  normal: (m) => m <= 30,
+  elaborado: (m) => m >= 20,
+  igual: () => true,
+}
+
 /**
- * Aplica tus gustos a la lista de platos: quita los que llevan algo que no te gusta y, con «cocinar poco»,
- * deja solo los rápidos (si en una comida quedan menos de 6, se mantienen todos los de esa comida).
+ * Aplica tus gustos a la lista de platos: quita los que llevan algo que no te gusta y deja los que encajan con
+ * cuánto quieres cocinar (si en una comida quedan menos de 6, se mantienen todos los de esa comida).
  */
 export function filtrarPlatos(platos: Plato[], gustos: Gustos): Plato[] {
   const fuera = new Set([
@@ -128,10 +148,14 @@ export function filtrarPlatos(platos: Plato[], gustos: Gustos): Plato[] {
     ...GRUPOS_GUSTO.filter((g) => gustos.evito?.includes(g.id)).flatMap((g) => g.alimentos),
   ])
   const validos = platos.filter((p) => !p.items.some((i) => fuera.has(i.alimento)))
-  if (!gustos.cocinarPoco) return validos
+  const cocina = cocinaDe(gustos)
+  if (cocina === 'igual') return validos
   return (['desayuno', 'comida', 'cena', 'snack'] as Comida[]).flatMap((c) => {
     const deComida = validos.filter((p) => p.comida === c)
-    const rapidos = deComida.filter((p) => (p.minutos ?? 99) <= MINUTOS_COCINAR_POCO)
+    const elegidos = deComida.filter((p) => ENCAJA[cocina](p.minutos ?? 99))
+    if (elegidos.length >= 6) return elegidos
+    // «Lo mínimo» sin platos suficientes: se abre la mano a los de 15 minutos antes que a todos
+    const rapidos = cocina === 'minimo' ? deComida.filter((p) => ENCAJA.poco(p.minutos ?? 99)) : []
     return rapidos.length >= 6 ? rapidos : deComida
   })
 }

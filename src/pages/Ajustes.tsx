@@ -9,7 +9,7 @@ import {
 } from '../hooks'
 import { planSugerido, type ModoObjetivos, type PlanTipo } from '../lib/plan'
 import { PLATOS } from '../data/platos'
-import { filtrarPlatos, GRUPOS_GUSTO } from '../lib/recomendaciones'
+import { cocinaDe, COCINAS, filtrarPlatos, GRUPOS_GUSTO } from '../lib/recomendaciones'
 import { fechaCorta } from '../lib/fechas'
 import { COMIDAS, NOMBRE_COMIDA, type Perfil } from '../types'
 
@@ -178,18 +178,25 @@ export default function Ajustes({ perfil }: { perfil: Perfil }) {
 
       <section className="tarjeta space-y-3">
         <h2 className="font-bold">Mis gustos</h2>
-        <label className="flex items-start gap-3">
-          <input
-            type="checkbox" className="mt-1 h-5 w-5 accent-emerald-600" checked={gustos.cocinarPoco}
-            onChange={(e) => guardarGustos({ ...gustos, cocinarPoco: e.target.checked })}
-          />
-          <span>
-            <span className="block text-sm font-semibold">Cocinar poco</span>
-            <span className="tenue block text-xs">
-              Solo se recomiendan platos de 15 minutos o menos: plancha, microondas, freidora de aire, vasitos y cosas ya hechas.
-            </span>
-          </span>
-        </label>
+        <div>
+          <p className="text-sm font-semibold">Cuánto quiero cocinar</p>
+          <div className="mt-2 grid gap-2" data-cocina>
+            {COCINAS.map((k) => {
+              const activo = cocinaDe(gustos) === k.id
+              return (
+                <button
+                  key={k.id}
+                  aria-pressed={activo}
+                  onClick={() => guardarGustos({ ...gustos, cocina: k.id, cocinarPoco: k.id === 'minimo' || k.id === 'poco' })}
+                  className={`rounded-xl border p-2 text-left transition ${activo ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/60' : 'border-stone-300 dark:border-neutral-700'}`}
+                >
+                  <span className="block text-[13px] font-semibold leading-tight">{activo ? '✓ ' : ''}{k.nombre}</span>
+                  <span className="tenue block text-[11px] leading-tight">{k.detalle}</span>
+                </button>
+              )
+            })}
+          </div>
+        </div>
         <label className="flex items-start gap-3">
           <input
             type="checkbox" className="mt-1 h-5 w-5 accent-emerald-600" checked={gustos.pocoPescado}
