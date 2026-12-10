@@ -52,6 +52,7 @@ export const ALIMENTOS: Alimento[] = [
   a(C, 'filete-pollo', 'Filete de pollo a la plancha', 165, 31, 0, 3.6, 0, '1 filete', 120, 'du'),
   a(C, 'filete-pavo', 'Filete de pavo a la plancha', 135, 29, 0, 1.5, 0, '1 filete', 120, 'du'),
   a(C, 'filete-ternera', 'Filete de ternera a la plancha', 170, 28, 0, 6, 0, '1 filete', 130, 'du'),
+  a(C, 'entrecot', 'Entrecot de ternera a la plancha', 220, 25, 0, 13, 0, '1 entrecot', 200, 'du'),
   a(C, 'filete-lomo', 'Filete de lomo de cerdo a la plancha', 165, 27, 0, 6, 0, '1 filete', 60, 'du'),
   a(C, 'hamburguesa-ternera', 'Hamburguesa de ternera (solo la carne)', 190, 24, 0, 10, 0, '1 hamburguesa', 100, 'du'),
   a(C, 'hamburguesa-pollo', 'Hamburguesa de pollo (solo la carne)', 160, 17, 3, 9, 0, '1 hamburguesa', 90, 'u'),

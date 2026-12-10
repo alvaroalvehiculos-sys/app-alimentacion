@@ -86,7 +86,7 @@ export interface Gustos {
 }
 
 const CERDO = ['lomo-cerdo', 'solomillo-cerdo', 'lomo-crudo', 'jamon-serrano', 'jamon-cocido', 'lomo-embuchado', 'chorizo', 'salchichas', 'bacon']
-const CARNE_ROJA = ['ternera-magra', 'ternera-cruda', 'carne-picada']
+const CARNE_ROJA = ['ternera-magra', 'ternera-cruda', 'carne-picada', 'filete-ternera', 'hamburguesa-ternera', 'entrecot']
 const AVES = ['pechuga-pollo', 'pechuga-pavo', 'muslo-pollo', 'pollo-asado', 'pollo-crudo', 'pavo-crudo', 'pavo-lonchas', 'conejo']
 const MARISCO = ['gambas', 'sepia', 'mejillones', 'pulpo']
 const PESCADO = ['salmon', 'salmon-ahumado', 'salmon-crudo', 'trucha', 'merluza', 'merluza-rebozada', 'bacalao', 'dorada', 'lubina', 'atun-natural', 'atun-aceite', 'atun-fresco', 'sardinas-lata', 'caballa-lata']
