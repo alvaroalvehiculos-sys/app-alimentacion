@@ -161,7 +161,11 @@ export default function Anadir(props: {
           <span className="block text-sm font-bold">🍳 He cocinado algo</span>
           <span className="tenue block text-xs">Empanada, guiso… dime qué lleva y calculo la porción.</span>
         </button>
-        <button className="tarjeta col-span-2 !p-3 text-left" onClick={() => setComoSeHace(true)}>
+        <button className="tarjeta !p-3 text-left" onClick={() => setCreando(true)}>
+          <span className="block text-sm font-bold">➕ Crear alimento</span>
+          <span className="tenue block text-xs">Si no está en la lista: nombre, calorías y proteína.</span>
+        </button>
+        <button className="tarjeta !p-3 text-left" onClick={() => setComoSeHace(true)}>
           <span className="block text-sm font-bold">📖 Cómo se hace</span>
           <span className="tenue block text-xs">Arroz suelto, batatas al horno… paso a paso, y lo apuntas cuando te lo comas.</span>
         </button>
@@ -352,28 +356,33 @@ function CrearAlimento(props: { nombreInicial: string; onCerrar: () => void; onC
     <Hoja titulo="Crear alimento propio" onCerrar={props.onCerrar}>
       <label className="etiqueta" htmlFor="nuevo-nombre">Nombre</label>
       <input id="nuevo-nombre" className="campo" value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder="Ej.: Hamburguesa de pollo Hacendado" />
-      <p className="mt-3 text-sm font-semibold">Valores por 100 g</p>
-      <div className="mt-1 grid grid-cols-3 gap-2">
-        {campo('kcal', 'Calorías (kcal)')}
-        {campo('prot', 'Proteína (g)')}
-        {campo('hc', 'Hidratos (g)')}
-        {campo('grasa', 'Grasas (g)')}
-        {campo('fibra', 'Fibra (g)')}
+      <p className="mt-3 text-sm font-semibold">Por 100 g (lo pone en la etiqueta)</p>
+      <div className="mt-1 grid grid-cols-2 gap-2">
+        {campo('kcal', '🔥 Calorías (kcal)')}
+        {campo('prot', '💪 Proteína (g)')}
       </div>
-      <p className="mt-3 text-sm font-semibold">Ración típica</p>
-      <div className="mt-1 grid grid-cols-3 gap-2">
-        <div className="col-span-2">
-          <label className="etiqueta" htmlFor="nuevo-racion">Nombre de la ración</label>
-          <input id="nuevo-racion" className="campo" value={racionNombre} onChange={(e) => setRacionNombre(e.target.value)} placeholder="1 unidad" />
+      <details className="mt-3">
+        <summary className="cursor-pointer text-sm font-semibold text-emerald-700 dark:text-emerald-400">Más datos (opcional)</summary>
+        <div className="mt-2 grid grid-cols-3 gap-2">
+          {campo('hc', 'Hidratos (g)')}
+          {campo('grasa', 'Grasas (g)')}
+          {campo('fibra', 'Fibra (g)')}
         </div>
-        {campo('racionGramos', 'Gramos')}
-      </div>
-      <label className="etiqueta mt-3" htmlFor="nuevo-digestion">¿Cómo te sienta?</label>
-      <select id="nuevo-digestion" className="campo" value={digestion} onChange={(e) => setDigestion(e.target.value as '' | 'd' | 'h')}>
-        <option value="">Sin marcar</option>
-        <option value="d">Fácil de digerir</option>
-        <option value="h">Puede hinchar</option>
-      </select>
+        <p className="mt-3 text-sm font-semibold">Ración típica</p>
+        <div className="mt-1 grid grid-cols-3 gap-2">
+          <div className="col-span-2">
+            <label className="etiqueta" htmlFor="nuevo-racion">Nombre de la ración</label>
+            <input id="nuevo-racion" className="campo" value={racionNombre} onChange={(e) => setRacionNombre(e.target.value)} placeholder="1 unidad" />
+          </div>
+          {campo('racionGramos', 'Gramos')}
+        </div>
+        <label className="etiqueta mt-3" htmlFor="nuevo-digestion">¿Cómo te sienta?</label>
+        <select id="nuevo-digestion" className="campo" value={digestion} onChange={(e) => setDigestion(e.target.value as '' | 'd' | 'h')}>
+          <option value="">Sin marcar</option>
+          <option value="d">Fácil de digerir</option>
+          <option value="h">Puede hinchar</option>
+        </select>
+      </details>
       <button
         className="btn-primario mt-4 !min-h-12 w-full"
         disabled={!valido}
@@ -402,7 +411,7 @@ function CrearAlimento(props: { nombreInicial: string; onCerrar: () => void; onC
 }
 
 /** Plato hecho en casa: ingredientes + porciones → alimento propio con los valores de cada porción */
-function PlatoCasero(props: { lista: Alimento[]; mapa: Map<string, Alimento>; onCerrar: () => void; onCreado: (a: Alimento) => void }) {
+export function PlatoCasero(props: { lista: Alimento[]; mapa: Map<string, Alimento>; onCerrar: () => void; onCreado: (a: Alimento) => void }) {
   const [nombre, setNombre] = useState('')
   const [items, setItems] = useState<ItemPlato[]>([])
   const [porciones, setPorciones] = useState<number | undefined>(4)

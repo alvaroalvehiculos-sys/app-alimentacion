@@ -138,3 +138,23 @@ export function useCopia(): { ultima: number | null; diasSin: number | null } {
   }, [])
   return { ultima: ultimaCopia(), diasSin: diasSinCopia(primero ?? null) }
 }
+
+/** Apartados opcionales de «Hoy». Sin elegir en Ajustes: se ven solo si ya los usas (o tienes la meta «menos hinchazón») */
+export interface Ver { agua: boolean; hinchazon: boolean }
+export function useVer(perfil?: Perfil | null): Ver {
+  const fila = useLiveQuery(() => db.ajustes.get('ver'), [])
+  const usados = useLiveQuery(async () => {
+    const dias = await db.dias.toArray()
+    return { agua: dias.some((d) => (d.aguaMl ?? 0) > 0), hinchazon: dias.some((d) => d.hinchazon != null) }
+  }, [])
+  const elegido = fila?.valor as Partial<Ver> | undefined
+  const metaHinchazon = !!perfil?.metas?.includes('hinchazon')
+  return useMemo(() => ({
+    agua: elegido?.agua ?? usados?.agua ?? false,
+    hinchazon: elegido?.hinchazon ?? ((usados?.hinchazon ?? false) || metaHinchazon),
+  }), [elegido, usados, metaHinchazon])
+}
+
+export function guardarVer(ver: Ver): Promise<string> {
+  return db.ajustes.put({ clave: 'ver', valor: ver })
+}

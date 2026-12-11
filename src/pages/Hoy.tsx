@@ -9,7 +9,7 @@ import { quitarExtras, useExtras, type Extra } from '../extras'
 import { PLAN } from '../data/plan'
 import { PLATOS } from '../data/platos'
 import { recetaDe } from '../data/recetas'
-import { useCatalogo, useCopia, useGustos, useMiPlan, useModoObjetivos, usePlanActivo } from '../hooks'
+import { useCatalogo, useCopia, useGustos, useMiPlan, useModoObjetivos, usePlanActivo, useVer } from '../hooks'
 import { estadoNutriente, macrosDe, textoAyuda, totalRegistros } from '../lib/calculo'
 import { paraDescongelar, textoDescongelar } from '../lib/descongelar'
 import { fechaLarga, numeroDia, sumarDias } from '../lib/fechas'
@@ -34,6 +34,7 @@ interface Tarjeta {
 }
 
 const VASO_ML = 250
+export const ICONO_COMIDA: Record<Comida, string> = { desayuno: '🌅', comida: '🍽️', cena: '🌙', snack: '🥜' }
 /** Suma o resta agua leyendo lo guardado en ese instante: dos toques rápidos cuentan dos vasos */
 const moverAgua = (fecha: string, ml: number) =>
   db.transaction('rw', db.dias, async () => {
@@ -190,6 +191,7 @@ function DiaHoy(props: PropsHoy & { onPasar: (dir: number) => void }) {
   const delPlan = planActivo && modo === 'plan' && diaDePlan(fecha)?.tipo === 'menu'
   const plan = planActivo ? diaDePlan(fecha) : null
   const menu = plan?.tipo === 'menu' ? plan : null
+  const ver = useVer(perfil)
   const gustos = useGustos()
   const platos = useMemo(() => filtrarPlatos(PLATOS, gustos), [gustos])
   const compatibles = useMemo(() => platosCompatibles(mapa, platos), [mapa, platos])
@@ -261,13 +263,8 @@ function DiaHoy(props: PropsHoy & { onPasar: (dir: number) => void }) {
           <Barra etiqueta="Hidratos" unidad="g" valor={total.hc} objetivo={obj.hc} estado={estadoNutriente('hc', total.hc, obj.hc)} />
           <Barra etiqueta="Grasas" unidad="g" valor={total.grasa} objetivo={obj.grasa} estado={estadoNutriente('grasa', total.grasa, obj.grasa)} />
           <Barra etiqueta="Fibra" unidad="g" valor={total.fibra} objetivo={obj.fibra} estado={estadoNutriente('fibra', total.fibra, obj.fibra)} />
-          <Barra etiqueta="Agua" unidad="ml" valor={agua} objetivo={obj.agua} estado={estadoNutriente('agua', agua, obj.agua)} />
+          {ver.agua && <Barra etiqueta="Agua" unidad="ml" valor={agua} objetivo={obj.agua} estado={estadoNutriente('agua', agua, obj.agua)} />}
         </div>
-        <p className="tenue mt-3 flex flex-wrap gap-x-3 text-[11px]">
-          <span><i className="mr-1 inline-block h-2 w-2 rounded-full bg-emerald-500" />vas bien</span>
-          <span><i className="mr-1 inline-block h-2 w-2 rounded-full bg-amber-500" />te quedas corto</span>
-          <span><i className="mr-1 inline-block h-2 w-2 rounded-full bg-red-500" />te pasas</span>
-        </p>
         <p className="mt-3 rounded-xl bg-emerald-50 p-3 text-sm font-medium text-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-100" aria-live="polite">
           {textoAyuda(total, obj, mapa)}
         </p>
@@ -328,10 +325,13 @@ function DiaHoy(props: PropsHoy & { onPasar: (dir: number) => void }) {
       )}
       {menu && (
         <div className="rounded-2xl bg-sky-100 p-3 text-sm text-sky-900 dark:bg-sky-950/70 dark:text-sky-100" role="status">
-          <p><b>{PLAN.nombre} · semana {menu.semana} de 4.</b> {menu.cambios}. Sin pan y bajo en FODMAP.</p>
-          <p className="mt-1 text-xs">{HORARIO_AYUNO[menu.ayuno]}. En ayunas: agua, café solo, té e infusiones.</p>
-          <button className="mt-1 text-xs font-bold underline" onClick={props.onCompra}>Lista de la compra de la semana</button>
-          {dia?.entreno && <p className="mt-1 text-xs">Entreno fuerte: añade 50 g más de arroz o 150 g más de patata en la comida.</p>}
+          <details>
+            <summary className="cursor-pointer font-bold">📋 {PLAN.nombre} · semana {menu.semana} de 4</summary>
+            <p className="mt-1">{menu.cambios}. Sin pan y bajo en FODMAP.</p>
+            <p className="mt-1 text-xs">{HORARIO_AYUNO[menu.ayuno]}. En ayunas: agua, café solo, té e infusiones.</p>
+            {dia?.entreno && <p className="mt-1 text-xs">Entreno fuerte: añade 50 g más de arroz o 150 g más de patata en la comida.</p>}
+          </details>
+          <button className="mt-1 text-xs font-bold underline" onClick={props.onCompra}>🛒 Lista de la compra de la semana</button>
         </div>
       )}
       {plan?.tipo === 'libre' && (
@@ -383,8 +383,8 @@ function DiaHoy(props: PropsHoy & { onPasar: (dir: number) => void }) {
         )
       })}
 
-      {/* Agua */}
-      <section className="tarjeta">
+      {/* Agua (opcional: se activa en Ajustes) */}
+      {ver.agua && (<section className="tarjeta">
         <div className="flex items-center justify-between">
           <div>
             <h2 className="font-bold">Agua</h2>
@@ -397,10 +397,10 @@ function DiaHoy(props: PropsHoy & { onPasar: (dir: number) => void }) {
             <button className="btn bg-sky-600 text-white hover:bg-sky-700" onClick={() => moverAgua(fecha, VASO_ML)}>+250 ml</button>
           </div>
         </div>
-      </section>
+      </section>)}
 
-      <Hinchazon fecha={fecha} dia={dia} />
-      <Consejo fecha={fecha} />
+      {ver.hinchazon && <Hinchazon fecha={fecha} dia={dia} />}
+      {ver.hinchazon && <Consejo fecha={fecha} />}
     </div>
   )
 }
@@ -466,7 +466,7 @@ function BloqueComida(props: {
   return (
     <section className="tarjeta" aria-label={NOMBRE_COMIDA[comida]}>
       <div className="flex items-baseline justify-between gap-2">
-        <h2 className="text-base font-bold">{NOMBRE_COMIDA[comida]}</h2>
+        <h2 className="text-base font-bold"><span aria-hidden>{ICONO_COMIDA[comida]} </span>{NOMBRE_COMIDA[comida]}</h2>
         <div className="flex items-center gap-2">
           {hayApuntes && (
             <span className="tabular-nums text-xs">
@@ -718,7 +718,7 @@ function HojaAOjo({ comida, fecha, mapa, onCerrar }: { comida: Comida; fecha: st
   )
 }
 
-function HojaReceta({ rec, mapa, onCerrar }: { rec: PlatoEscalado; mapa: Map<string, Alimento>; onCerrar: () => void }) {
+export function HojaReceta({ rec, mapa, onCerrar, onComer }: { rec: PlatoEscalado; mapa: Map<string, Alimento>; onCerrar: () => void; onComer?: () => void }) {
   const receta = recetaDe(rec.plato, rec.items, mapa)
   return (
     <Hoja titulo={rec.plato.nombre} onCerrar={onCerrar}>
@@ -747,6 +747,7 @@ function HojaReceta({ rec, mapa, onCerrar }: { rec: PlatoEscalado; mapa: Map<str
       {receta.llevar && (
         <p className="mt-2 rounded-xl bg-sky-100 p-3 text-sm text-sky-900 dark:bg-sky-950/70 dark:text-sky-100"><b>Para llevar:</b> {receta.llevar}</p>
       )}
+      {onComer && <button className="btn-primario mt-4 !min-h-12 w-full" onClick={onComer}>✓ Apuntarlo hoy</button>}
     </Hoja>
   )
 }

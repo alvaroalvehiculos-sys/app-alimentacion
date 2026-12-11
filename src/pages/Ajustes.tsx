@@ -5,7 +5,7 @@ import { guardarCopia } from '../copia'
 import { borrarTodo, guardarPerfil, importarDatos } from '../db'
 import { PLAN } from '../data/plan'
 import {
-  guardarGustos, guardarMiPlan, guardarModoObjetivos, guardarPlanTipo, useCatalogo, useCopia, useGustos, useMiPlan, useModoObjetivos, usePlanTipo, useTema, type Tema,
+  guardarGustos, guardarMiPlan, guardarModoObjetivos, guardarPlanTipo, useCatalogo, useCopia, useGustos, useMiPlan, useModoObjetivos, useVer, guardarVer, usePlanTipo, useTema, type Tema,
 } from '../hooks'
 import { planSugerido, type ModoObjetivos, type PlanTipo } from '../lib/plan'
 import { PLATOS } from '../data/platos'
@@ -26,6 +26,7 @@ export default function Ajustes({ perfil }: { perfil: Perfil }) {
   const [diaPlan, setDiaPlan] = useState(1)
   const [semilla, setSemilla] = useState(0)
   const gustos = useGustos()
+  const ver = useVer(perfil)
   const { mapa, lista } = useCatalogo()
   const [busca, setBusca] = useState('')
   const platosValidos = useMemo(() => filtrarPlatos(PLATOS, gustos), [gustos])
@@ -174,6 +175,20 @@ export default function Ajustes({ perfil }: { perfil: Perfil }) {
             </p>
           </div>
         )}
+      </section>
+
+      <section className="tarjeta space-y-3" data-ver>
+        <h2 className="font-bold">Qué quiero ver en «Hoy»</h2>
+        <p className="tenue text-xs">Cuanto menos tengas que apuntar, más fácil seguir. Activa solo lo que vayas a usar.</p>
+        {([['agua', '💧 Agua', 'Apuntar los vasos de agua del día.'], ['hinchazon', '🍃 Hinchazón', 'Puntuar la hinchazón del día y ver consejos para evitarla.']] as const).map(([k, nombre, detalle]) => (
+          <label key={k} className="flex items-start gap-3">
+            <input type="checkbox" className="mt-1 h-5 w-5 accent-emerald-600" checked={ver[k]} onChange={(e) => guardarVer({ ...ver, [k]: e.target.checked })} />
+            <span>
+              <span className="block text-sm font-semibold">{nombre}</span>
+              <span className="tenue block text-xs">{detalle}</span>
+            </span>
+          </label>
+        ))}
       </section>
 
       <section className="tarjeta space-y-3">

@@ -82,6 +82,12 @@ export const ALIMENTOS: Alimento[] = [
   a(C, 'salchichas', 'Salchichas tipo Frankfurt', 290, 12, 3, 26, 0, '2 salchichas', 70, 'h'),
   a(C, 'bacon', 'Bacon', 458, 14, 1, 44, 0, '2 lonchas', 30, 'h'),
 
+  a(C, 'tortilla-francesa', 'Tortilla francesa de 2 huevos', 165, 12, 0.7, 13, 0, '1 tortilla', 125, 'du'),
+  a(C, 'contramuslo-pollo', 'Contramuslo de pollo a la plancha (sin piel)', 185, 25, 0, 9, 0, '1 contramuslo', 100, 'du'),
+  a(C, 'alitas-pollo', 'Alitas de pollo asadas', 250, 23, 0, 17, 0, '1 alita', 35, 'u'),
+  a(C, 'chuleta-cerdo', 'Chuleta de cerdo a la plancha', 230, 26, 0, 14, 0, '1 chuleta', 120, 'du'),
+  a(C, 'albondigas', 'Albóndigas de ternera', 200, 16, 6, 12, 0.5, '1 albóndiga', 30, 'u'),
+  a(C, 'cecina', 'Cecina de vaca', 240, 40, 0, 9, 0, '1 loncha', 15, 'u'),
   // ── Pescados y mariscos ────────────────────────────────────────────
   a(P, 'salmon', 'Salmón a la plancha', 206, 22, 0, 13, 0, '1 lomo', 150, 'd'),
   a(P, 'salmon-ahumado', 'Salmón ahumado', 175, 22, 0, 9.5, 0, '4 lonchas', 60, 'd'),
@@ -103,6 +109,11 @@ export const ALIMENTOS: Alimento[] = [
   a(P, 'mejillones', 'Mejillones al vapor', 172, 24, 7.4, 4.5, 0, '1 ración', 100),
   a(P, 'pulpo', 'Pulpo cocido', 164, 30, 4.4, 2.1, 0, '1 ración', 100, 'd'),
 
+  a(P, 'lomo-salmon', 'Lomo de salmón a la plancha', 206, 22, 0, 13, 0, '1 lomo', 150, 'du'),
+  a(P, 'filete-merluza', 'Filete de merluza a la plancha', 90, 17, 0, 2, 0, '1 filete', 120, 'du'),
+  a(P, 'boquerones-vinagre', 'Boquerones en vinagre', 130, 18, 0, 6, 0, '1 ración', 80),
+  a(P, 'surimi', 'Palitos de cangrejo (surimi)', 95, 8, 13, 1, 0, '1 palito', 16, 'u'),
+  a(P, 'mejillones-lata', 'Mejillones en escabeche (lata, escurridos)', 160, 17, 5, 8, 0, '1 lata', 70, 'u'),
   // ── Proteína vegetal ───────────────────────────────────────────────
   a(V, 'tofu', 'Tofu firme', 144, 17.3, 2.8, 8.7, 2.3, '1/2 bloque', 125, 'd'),
   a(V, 'tempeh', 'Tempeh', 192, 20.3, 7.6, 10.8, 5, '1 ración', 100, 'd'),
@@ -136,6 +147,9 @@ export const ALIMENTOS: Alimento[] = [
   a(L, 'whey', 'Proteína whey isolate (polvo, Prozis)', 370, 86, 3, 1.5, 0, '1 cazo', 30, 'd'),
   a(L, 'proteina-vegetal', 'Proteína vegetal de guisante (polvo)', 375, 78, 5, 6, 2, '1 cazo', 30, 'd'),
 
+  a(L, 'gelatina-proteica', 'Gelatina proteica 0 %', 25, 6, 0.2, 0, 0, '1 tarrina', 100, 'du'),
+  a(L, 'natillas-proteicas', 'Natillas proteicas', 75, 10, 6.5, 1.2, 0, '1 tarrina', 180, 'u'),
+  a(L, 'yogur-liquido-proteico', 'Yogur líquido proteico (botellín)', 60, 9, 5, 0.3, 0, '1 botellín', 250, 'u'),
   // ── Cereales y tubérculos ──────────────────────────────────────────
   a(CE, 'arroz-blanco', 'Arroz blanco cocido', 130, 2.7, 28, 0.3, 0.4, '1 plato', 180, 'd'),
   a(CE, 'arroz-basmati', 'Arroz basmati cocido', 121, 3.5, 25, 0.4, 0.4, '1 plato', 180, 'd'),
@@ -167,6 +181,9 @@ export const ALIMENTOS: Alimento[] = [
   a(CE, 'crema-arroz', 'Crema de arroz (harina)', 360, 7, 80, 1, 1, '1 ración', 50, 'd'),
   a(CE, 'maiz-dulce', 'Maíz dulce (lata)', 82, 2.7, 15, 1.2, 2.4, '1/2 lata', 70),
 
+  a(CE, 'arroz-vasito', 'Vasito de arroz cocido', 150, 3, 32, 1, 0.5, '1 vasito', 125, 'du'),
+  a(CE, 'biscote', 'Biscote (pan tostado)', 390, 12, 72, 5, 5, '1 biscote', 10, 'hu'),
+  a(CE, 'pan-hamburguesa', 'Pan de hamburguesa', 270, 9, 48, 4.5, 2.5, '1 pan', 60, 'hu'),
   // ── Legumbres ──────────────────────────────────────────────────────
   a(LE, 'lentejas', 'Lentejas cocidas', 116, 9, 12.2, 0.4, 7.9, '1 plato', 200, 'h'),
   a(LE, 'garbanzos', 'Garbanzos cocidos', 164, 8.9, 19.8, 2.6, 7.6, '1 plato', 200, 'h'),
@@ -193,6 +210,7 @@ export const ALIMENTOS: Alimento[] = [
   a(F, 'datiles', 'Dátiles', 282, 2.5, 67, 0.4, 8, '1 dátil', 8, 'u'),
   a(F, 'zumo-naranja', 'Zumo de naranja natural', 45, 0.7, 10, 0.2, 0.2, '1 vaso', 200),
 
+  a(F, 'cerezas', 'Cerezas', 63, 1, 14, 0.2, 2, '1 puñado', 100, 'h'),
   // ── Verduras ───────────────────────────────────────────────────────
   a(VE, 'calabacin', 'Calabacín', 17, 1.2, 2.1, 0.3, 1, '1/2 calabacín', 150, 'd'),
   a(VE, 'zanahoria', 'Zanahoria', 41, 0.9, 6.8, 0.2, 2.8, '1 zanahoria', 80, 'd'),
@@ -220,6 +238,11 @@ export const ALIMENTOS: Alimento[] = [
   a(VE, 'gazpacho', 'Gazpacho', 45, 0.8, 3.5, 2.8, 0.8, '1 vaso', 250),
   a(VE, 'aceitunas', 'Aceitunas', 145, 1, 0.5, 15, 3.3, '10 aceitunas', 40),
 
+  a(VE, 'ensalada-bolsa', 'Ensalada de bolsa (mezcla de hojas)', 18, 1.5, 2, 0.3, 1.5, '1 plato', 80, 'd'),
+  a(VE, 'tomate-cherry', 'Tomates cherry', 18, 0.9, 2.7, 0.2, 1.2, '8 cherrys', 100, 'd'),
+  a(VE, 'pimiento-verde', 'Pimiento verde', 20, 0.9, 3, 0.2, 1.7, '1 pimiento', 100, 'u'),
+  a(VE, 'esparragos-lata', 'Espárragos blancos (lata)', 18, 1.8, 1.5, 0.2, 1.5, '4 espárragos', 100),
+  a(VE, 'menestra', 'Menestra de verduras congelada', 45, 2.5, 6, 0.5, 3, '1 plato', 200, 'h'),
   // ── Grasas y frutos secos ──────────────────────────────────────────
   a(G, 'aguacate', 'Aguacate', 160, 2, 1.8, 14.7, 6.7, '1/2 aguacate', 80),
   a(G, 'aceite-oliva', 'Aceite de oliva virgen extra', 884, 0, 0, 100, 0, '1 cucharada', 10, 'd'),
@@ -250,6 +273,8 @@ export const ALIMENTOS: Alimento[] = [
   a(B, 'cerveza', 'Cerveza', 43, 0.5, 3.6, 0, 0, '1 tercio', 330, 'h'),
   a(B, 'vino-tinto', 'Vino tinto', 85, 0.1, 2.6, 0, 0, '1 copa', 150),
 
+  a(B, 'cafe-leche', 'Café con leche', 35, 2, 3, 1.5, 0, '1 taza', 200, 'u'),
+  a(B, 'cerveza-sin', 'Cerveza sin alcohol', 20, 0.3, 4.5, 0, 0, '1 botellín', 330, 'hu'),
   // ── Otros ──────────────────────────────────────────────────────────
   a(O, 'barrita-proteina', 'Barrita de proteínas (con polialcoholes)', 370, 33, 30, 13, 8, '1 barrita', 60, 'hu'),
   a(O, 'chicle', 'Chicle sin azúcar (sorbitol)', 160, 0, 65, 0, 0, '1 chicle', 2, 'hu'),
@@ -309,6 +334,9 @@ export const ALIMENTOS: Alimento[] = [
   a(O, 'galletas-maria', 'Galletas tipo María', 440, 7, 74, 12, 2.5, '4 galletas', 24),
   a(O, 'croissant', 'Croissant / bollería', 406, 8, 45, 21, 2.5, '1 croissant', 60, 'h'),
   a(O, 'helado', 'Helado', 207, 3.5, 24, 11, 0.7, '2 bolas', 100, 'h'),
+  a(O, 'sandwich-mixto', 'Sándwich mixto (jamón y queso)', 250, 13, 25, 11, 1.5, '1 sándwich', 130, 'hu'),
+  a(O, 'ensaladilla', 'Ensaladilla rusa', 160, 4, 10, 11, 1.5, '1 ración', 200, 'h'),
+  a(O, 'lentejas-guisadas', 'Lentejas guisadas con verduras', 95, 6, 12, 2, 4, '1 plato', 300, 'h'),
 ]
 
 export const ALIMENTOS_POR_ID: Map<string, Alimento> = new Map(ALIMENTOS.map((x) => [x.id, x]))
