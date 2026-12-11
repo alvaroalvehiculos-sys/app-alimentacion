@@ -207,7 +207,9 @@ function DiaHoy(props: PropsHoy & { onPasar: (dir: number) => void }) {
 
   const faltaProt = Math.max(0, Math.round(obj.prot - total.prot))
   // Si has comido fuera, lo que queda del día se reparte entre las comidas aún sin apuntar
-  const fuera = registros.some((r) => COMIDAS_FUERA.includes(r.alimentoId))
+  const comioFuera = registros.some((r) => COMIDAS_FUERA.includes(r.alimentoId))
+  // …pero solo si lo pides: apuntar un bocadillo de fuera no significa que el resto del día también comas fuera
+  const fuera = comioFuera && !!dia?.reajustar
   // …y cuya hora no haya pasado ya (a las 5 de la tarde no tiene sentido reajustar el desayuno)
   const HORA_LIMITE: Record<Comida, number> = { desayuno: 13, comida: 18, snack: 21, cena: 24 }
   const pendientes = COMIDAS.filter((c) => porComida(c).length === 0 && hora < HORA_LIMITE[c])
@@ -270,13 +272,21 @@ function DiaHoy(props: PropsHoy & { onPasar: (dir: number) => void }) {
         </p>
       </section>
 
+      {comioFuera && !fuera && pendientes.length > 0 && (
+        <p className="rounded-2xl bg-stone-100 p-3 text-sm dark:bg-neutral-800" role="status" data-fuera="no">
+          Has apuntado algo de fuera. El resto del día sigue como estaba.{' '}
+          <button className="font-semibold text-emerald-700 underline dark:text-emerald-400" onClick={() => actualizarDia(fecha, { reajustar: true })}>
+            Reajustar lo que queda
+          </button>
+        </p>
+      )}
       {fuera && (
-        <p className="rounded-2xl bg-violet-100 p-3 text-sm text-violet-900 dark:bg-violet-950/70 dark:text-violet-100" role="status">
-          <b>Hoy comes fuera.</b>{' '}
+        <p className="rounded-2xl bg-violet-100 p-3 text-sm text-violet-900 dark:bg-violet-950/70 dark:text-violet-100" role="status" data-fuera="si">
+          <b>Día reajustado.</b>{' '}
           {pendientes.length
-            ? `He reajustado ${pendientes.map((c) => NOMBRE_COMIDA[c].toLowerCase()).join(', ')} para cuadrar el día: te quedan ${fmt(Math.max(0, obj.kcal - total.kcal))} kcal y ${faltaProt} g de proteína.`
+            ? `He cambiado ${pendientes.map((c) => NOMBRE_COMIDA[c].toLowerCase()).join(', ')} para cuadrar el día: te quedan ${fmt(Math.max(0, obj.kcal - total.kcal))} kcal y ${faltaProt} g de proteína.`
             : 'Ya está todo apuntado.'}{' '}
-          Fuera, pide plancha, deja el pan y cambia las patatas fritas por ensalada si puedes.
+          <button className="font-semibold underline" onClick={() => actualizarDia(fecha, { reajustar: false })}>Dejarlo como estaba</button>
         </p>
       )}
       {protCorta != null && (
@@ -520,7 +530,7 @@ function BloqueComida(props: {
                   )}
                   {t.ajusteFuera !== 0 && (
                     <span className="chip bg-violet-600 text-white">
-                      {t.ajusteFuera > 0 ? 'Más cantidad' : 'Más ligero'} por comer fuera
+                      {t.ajusteFuera > 0 ? 'Más cantidad' : 'Más ligero'}: día reajustado
                     </span>
                   )}
                   {t.reajuste > 0 && (

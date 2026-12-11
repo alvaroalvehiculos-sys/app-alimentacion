@@ -104,6 +104,8 @@ export interface Dia {
   hinchazon?: number
   nota?: string
   entreno?: boolean
+  /** Has pedido reajustar el resto del día tras apuntar algo comido fuera (por defecto no se toca nada) */
+  reajustar?: boolean
   /** Índice de la opción recomendada elegida en cada comida */
   opcion?: Partial<Record<Comida, number>>
 }
