@@ -337,6 +337,26 @@ export const ALIMENTOS: Alimento[] = [
   a(O, 'sandwich-mixto', 'Sándwich mixto (jamón y queso)', 250, 13, 25, 11, 1.5, '1 sándwich', 130, 'hu'),
   a(O, 'ensaladilla', 'Ensaladilla rusa', 160, 4, 10, 11, 1.5, '1 ración', 200, 'h'),
   a(O, 'lentejas-guisadas', 'Lentejas guisadas con verduras', 95, 6, 12, 2, 4, '1 plato', 300, 'h'),
+  // Platos de menú del día (fuera de casa). Valores orientativos por 100 g.
+  a(O, 'arroz-cubana', 'Arroz a la cubana (con huevo y tomate)', 150, 4.5, 20, 5.5, 1, '1 plato', 350, 'u'),
+  a(O, 'lentejas-estofadas', 'Lentejas estofadas (con chorizo)', 120, 7, 13, 4, 4, '1 plato', 300, 'hu'),
+  a(O, 'salmorejo-jamon', 'Salmorejo con jamón', 110, 3.5, 7, 7.5, 1, '1 cuenco', 250, 'u'),
+  a(O, 'ensalada-queso-cabra', 'Ensalada con queso de cabra y vinagreta', 130, 5, 5, 10, 1.5, '1 plato', 250, 'hu'),
+  a(O, 'gyozas-pollo', 'Gyozas de pollo con verduras y soja', 190, 8, 24, 7, 1.5, '1 ración (6 gyozas)', 120, 'hu'),
+  a(O, 'muslo-pollo-plancha', 'Muslo de pollo a la plancha (menú)', 190, 24, 0, 10.5, 0, '1 plato', 180, 'du'),
+  a(O, 'galta-cerdo', 'Galta (carrillera) de cerdo al horno', 200, 22, 1, 12, 0, '1 plato', 180, 'u'),
+  a(O, 'escalope-lomo-patatas', 'Escalope de lomo con patatas', 230, 13, 17, 12, 1.5, '1 plato', 300, 'hu'),
+  a(O, 'dorada-ajada-verduras', 'Dorada a la plancha con ajada y verduras', 120, 14, 3, 6, 1, '1 plato', 300, 'u'),
+  a(O, 'entrecot-patatas-pimientos', 'Entrecot de ternera con patatas y pimientos', 190, 15, 9, 10.5, 1, '1 plato', 350, 'u'),
+  a(O, 'sepia-ajo-perejil', 'Sepia a la plancha con ajo-perejil y verdura', 100, 13, 2.5, 4, 1, '1 plato', 280, 'u'),
+  a(O, 'flan-nata', 'Flan con nata', 170, 4, 24, 6.5, 0, '1 flan', 130, 'hu'),
+  a(O, 'pudin-galleta', 'Pudin casero de galleta', 220, 5, 33, 7.5, 0.5, '1 porción', 120, 'hu'),
+  a(O, 'mousse-yogur-mango', 'Mousse de yogur con mango', 140, 3.5, 17, 6.5, 0.5, '1 copa', 120, 'hu'),
+  a(O, 'tarta-santiago', 'Tarta de Santiago', 430, 10, 45, 24, 3, '1 porción', 80, 'u'),
+  a(O, 'tarta-queso-frutos-rojos', 'Tarta de queso con frutos rojos', 300, 6, 26, 19, 0.5, '1 porción', 110, 'hu'),
+  a(O, 'helado-sandwich-nata', 'Helado sándwich de nata', 250, 4, 34, 11, 0.5, '1 sándwich', 60, 'hu'),
+  a(O, 'helado-almendrado', 'Helado almendrado', 300, 4, 26, 20, 1, '1 helado', 70, 'hu'),
+  a(O, 'helado-cono', 'Helado de cono (nata-fresa, choco-vainilla, turrón)', 280, 4, 36, 13, 1, '1 cono', 75, 'hu'),
 ]
 
 export const ALIMENTOS_POR_ID: Map<string, Alimento> = new Map(ALIMENTOS.map((x) => [x.id, x]))
