@@ -274,6 +274,8 @@ export const ALIMENTOS: Alimento[] = [
   a(B, 'vino-tinto', 'Vino tinto', 85, 0.1, 2.6, 0, 0, '1 copa', 150),
 
   a(B, 'cafe-leche', 'Café con leche', 35, 2, 3, 1.5, 0, '1 taza', 200, 'u'),
+  // Café solo con un poco de leche: 40 ml de café y 30 ml de leche semidesnatada
+  a(B, 'cafe-cortado', 'Café cortado', 21, 1.5, 2.1, 0.7, 0, '1 cortado', 70, 'u'),
   a(B, 'cerveza-sin', 'Cerveza sin alcohol', 20, 0.3, 4.5, 0, 0, '1 botellín', 330, 'hu'),
   // ── Otros ──────────────────────────────────────────────────────────
   a(O, 'barrita-proteina', 'Barrita de proteínas (con polialcoholes)', 370, 33, 30, 13, 8, '1 barrita', 60, 'hu'),
