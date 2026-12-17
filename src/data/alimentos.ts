@@ -292,6 +292,14 @@ export const ALIMENTOS: Alimento[] = [
   a(O, 'bocadillo-jamon', 'Bocadillo de jamón serrano (aprox.)', 250, 13, 32, 7, 2, '1 bocadillo', 200, 'h'),
   a(O, 'bocadillo-lomo', 'Bocadillo de lomo (aprox.)', 245, 14, 29, 8, 2, '1 bocadillo', 220, 'h'),
   a(O, 'bocadillo-tortilla', 'Bocadillo de tortilla (aprox.)', 215, 7.5, 27, 8.5, 2, '1 bocadillo', 250, 'h'),
+  // Desayunos de bar o de casa. Por unidad: 1 tostada = 40 g de pan, 30 g de tomate y 5 g de aceite (+ 20 g de jamón, + 20 g de queso).
+  // 1 mollete entero (las dos mitades) = 80 g de pan, 50 g de tomate y 10 g de aceite (+ 35 g de jamón, + 35 g de queso).
+  a(O, 'tostada-tomate', 'Tostada con tomate', 208, 4.9, 28.8, 7.6, 1.9, '1 tostada', 75, 'u'),
+  a(O, 'tostada-tomate-jamon', 'Tostada con tomate y jamón serrano', 215, 10.4, 22.7, 8.7, 1.5, '1 tostada', 95, 'u'),
+  a(O, 'tostada-tomate-jamon-queso', 'Tostada con tomate, jamón serrano y queso curado', 247, 13.1, 18.9, 13, 1.3, '1 tostada', 115, 'u'),
+  a(O, 'mollete-tomate', 'Mollete con tomate', 222, 5.2, 30.7, 8.1, 2, '1 mollete', 140, 'u'),
+  a(O, 'mollete-tomate-jamon', 'Mollete con tomate y jamón serrano', 226, 10.3, 24.5, 9.1, 1.6, '1 mollete', 175, 'u'),
+  a(O, 'mollete-tomate-jamon-queso', 'Mollete con tomate, jamón serrano y queso curado', 255, 13, 20.5, 13.1, 1.3, '1 mollete', 210, 'u'),
   a(O, 'hamburguesa-completa', 'Hamburguesa con pan (aprox.)', 250, 13, 22, 12, 1.5, '1 hamburguesa', 220, 'h'),
   a(O, 'pollo-empanado', 'Pechuga de pollo empanada (aprox.)', 220, 18, 12, 11, 0.8, '1 filete', 150, 'h'),
   a(O, 'croquetas', 'Croquetas (aprox.)', 220, 7, 20, 12, 1, '4 croquetas', 120, 'h'),
