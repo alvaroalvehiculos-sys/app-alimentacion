@@ -59,6 +59,35 @@ export const ELABORACIONES: Elaboracion[] = [
       'En un táper en la nevera aguantan 4–5 días. También se congelan bien: cada una en su bolsa, hasta 3 meses. Para comerla: 1–2 min al microondas; del congelador, pásala a la nevera la noche antes o directa al microondas 3–4 min.',
     racion: { alimento: 'boniato', gramos: 180, texto: 'una batata mediana (180 g ya hecha)' },
   },
+  {
+    id: 'pollo-bbq-patatas',
+    nombre: 'Pollo BBQ con miel, patatas al parmesano y salsa cremosa (5 tápers)',
+    resumen: 'Batch cooking: 1 kg de pollo y 1 kg de patatas para 5 tápers. Cada uno: 578 kcal, 55 g de proteína, 50 g de hidratos y 17 g de grasa. Unos 45 minutos.',
+    para: ['pollo-bbq-patatas'],
+    pasos: [
+      'Lo que necesitas. Pollo: 1 kg de pechuga cruda, 2 cucharaditas de pimentón ahumado, 1 y media de comino, 1 y media de sal, 2 de pimienta negra, 2 cucharaditas de aceite de oliva, 30 g de mantequilla ligera, 60 g de miel, 160 g de salsa barbacoa sin azúcar y 2 cucharadas de perejil fresco picado. Patatas: 1 kg de patatas, 1 y media cucharadita de sal, 2 de hierbas italianas (orégano, albahaca, tomillo), 2 de pimentón ahumado, 30 g de parmesano rallado y 2 cucharaditas de aceite (opcional). Salsa: 200 g de queso cottage desnatado, 300 ml de leche semidesnatada, 1 cucharadita de hierbas italianas y 40 g de parmesano rallado.',
+      'La receta original lleva también ajo en polvo y cebolla en polvo. Aquí van sin ellos, como el resto de tus recetas. Si algún día los quieres, son 2 cucharaditas de ajo en el pollo, 1 y media de ajo y 1 y media de cebolla en las patatas, y 1 de ajo en la salsa.',
+      'Patatas primero, que son lo que más tarda. Pélalas o déjalas con piel bien lavadas y córtalas en dados de unos 2 cm, todos parecidos para que se hagan igual. Sécalas con papel de cocina.',
+      'En un bol grande echa las patatas, la sal, las hierbas, el pimentón, el aceite y el parmesano. Mézclalo con las manos hasta que todos los dados queden cubiertos.',
+      'Freidora de aire a 200 °C, 20–22 minutos, sacudiendo el cesto a mitad. Si no caben en una capa, hazlas en dos tandas: amontonadas salen blandas. En horno: 200 °C, bandeja con papel, en una sola capa, 25–30 minutos, dándoles la vuelta a mitad. Están cuando están doradas por fuera y el tenedor entra sin fuerza.',
+      'Mientras, el pollo: córtalo en dados de unos 3 cm. En un bol, mézclalo con el pimentón, el comino, la sal, la pimienta y las 2 cucharaditas de aceite hasta que quede todo rojizo.',
+      'Sartén grande a fuego medio con un trozo de la mantequilla ligera (unos 10 g por tanda). Echa el pollo en una sola capa, sin amontonar: 1 kg suele necesitar 2 o 3 tandas. 5 minutos sin moverlo, dale la vuelta y 5 minutos más, hasta que esté dorado y blanco por dentro.',
+      'Cuando estén todas las tandas hechas, vuelve a echar todo el pollo a la sartén y baja el fuego al mínimo (la miel se quema enseguida). Añade la miel y la salsa barbacoa y remueve 1 minuto hasta que quede todo brillante y bien cubierto. Apaga y échale el perejil.',
+      'La salsa cremosa: pon en la batidora el cottage, la leche, las hierbas y el parmesano. Bátelo 30–40 segundos hasta que quede liso, sin grumos.',
+      'Echa la salsa en un cazo (o en la sartén ya limpia) a fuego muy bajo, solo 1–2 minutos para templarla, removiendo. Que no hierva: no hace falta cocinarla, y si hierve el cottage se corta y queda granulado.',
+      'Monta 5 tápers: en cada uno, una quinta parte de las patatas (unos 150 g), una de pollo (unos 150 g) y la salsa por encima o aparte en un botecito, para que las patatas no se ablanden.',
+    ],
+    claves: [
+      'Si el pollo suelta agua y no se dora: había demasiado en la sartén. Hazlo en más tandas.',
+      'Si la miel se pone negra o amarga: el fuego estaba alto. Siempre al mínimo para la miel y la barbacoa.',
+      'Si la salsa se corta: hirvió. Pásala otra vez por la batidora y se arregla bastante.',
+      'Salsa barbacoa sin azúcar: la de la receta es G Hughes, pero vale cualquiera sin azúcar del súper. Con una normal suben bastante los hidratos.',
+      'Si quieres más proteína y menos grasa: quita la mantequilla y usa solo el aceite en spray.',
+    ],
+    guardar:
+      'En la nevera aguantan 4 días, así que haz 5 si te los vas a comer de lunes a viernes y congela el último el mismo día. El congelado aguanta 2 meses, aunque la patata queda algo más blanda. Para comerlo: con la salsa aparte, el pollo y las patatas 2–3 minutos al microondas tapado; luego echa la salsa y 30 segundos más. Del congelador: pásalo a la nevera la noche antes.',
+    racion: { alimento: 'pollo-bbq-patatas', gramos: 460, texto: 'un táper (1 de las 5 raciones)' },
+  },
 ]
 
 /** Las elaboraciones que tocan a un plato, por sus ingredientes */

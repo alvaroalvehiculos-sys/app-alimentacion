@@ -334,6 +334,8 @@ const BASE: Alimento[] = [
   a(O, 'fuera-rapida', 'Fuera: hamburguesa, patatas y refresco (aprox.)', 175, 5.8, 20, 7.5, 1, '1 menú', 600, 'hu'),
   a(L, 'batido-proteico', 'Batido proteico de nevera (botella)', 52, 7.6, 3.5, 0.9, 0, '1 botella', 330, 'u'),
   // Para tus platos caseros
+  // Pollo BBQ con miel y patatas al parmesano (táper de batch cooking, 5 raciones de unos 460 g: 578 kcal, 55 g proteína)
+  a(O, 'pollo-bbq-patatas', 'Pollo BBQ con miel y patatas al parmesano (táper)', 126, 12, 10.9, 3.7, 0.9, '1 táper', 460),
   a(O, 'masa-empanada', 'Masa de empanada refrigerada', 330, 7, 45, 13, 2, '1 lámina', 250, 'h'),
   a(O, 'masa-hojaldre', 'Masa de hojaldre', 400, 6, 37, 25, 1.5, '1 lámina', 230, 'h'),
   a(O, 'harina-trigo', 'Harina de trigo', 345, 10, 72, 1.2, 3.5, '1 taza', 120, 'h'),
