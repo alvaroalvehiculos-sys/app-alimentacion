@@ -1,4 +1,5 @@
 import type { Alimento, Categoria } from '../types'
+import { CARTA } from './carta'
 
 /**
  * Base de datos de alimentos (semilla).
@@ -42,7 +43,7 @@ const C = 'Carnes y huevos', P = 'Pescados y mariscos', V = 'Proteína vegetal',
   CE = 'Cereales y tubérculos', LE = 'Legumbres', F = 'Frutas', VE = 'Verduras',
   G = 'Grasas y frutos secos', B = 'Bebidas', O = 'Otros'
 
-export const ALIMENTOS: Alimento[] = [
+const BASE: Alimento[] = [
   // ── Carnes y huevos ────────────────────────────────────────────────
   a(C, 'huevo', 'Huevo', 143, 12.6, 0.7, 9.5, 0, '1 huevo', 60, 'du'),
   a(C, 'clara', 'Clara de huevo', 52, 10.9, 0.7, 0.2, 0, '1 clara', 33, 'du'),
@@ -367,6 +368,49 @@ export const ALIMENTOS: Alimento[] = [
   a(O, 'helado-sandwich-nata', 'Helado sándwich de nata', 250, 4, 34, 11, 0.5, '1 sándwich', 60, 'hu'),
   a(O, 'helado-almendrado', 'Helado almendrado', 300, 4, 26, 20, 1, '1 helado', 70, 'hu'),
   a(O, 'helado-cono', 'Helado de cono (nata-fresa, choco-vainilla, turrón)', 280, 4, 36, 13, 1, '1 cono', 75, 'hu'),
+  // Para calcular los platos de restaurante (y también se pueden buscar sueltos)
+  a(CE, 'patatas-fritas', 'Patatas fritas (de freidora o sartén)', 312, 3.4, 37.5, 15, 3.8, '1 ración', 150),
+  a(C, 'cordero', 'Cordero asado (pierna, sin hueso)', 230, 25, 0, 14.5, 0, '1 ración', 150),
+  a(C, 'secreto-iberico', 'Secreto / presa ibérica a la plancha', 300, 18, 0, 25.5, 0, '1 ración', 150),
+  a(C, 'morcilla', 'Morcilla', 380, 15, 12, 30.5, 0.5, '1 trozo', 50, 'h'),
+  a(L, 'queso-cabra', 'Queso de cabra (rulo)', 360, 21, 0.5, 30, 0, '2 rodajas', 40),
+  a(L, 'queso-feta', 'Queso feta', 265, 14, 4, 21, 0, '1 puñado', 40),
+  a(L, 'parmesano', 'Parmesano', 400, 33, 3, 28.5, 0, '1 cucharada', 10),
+  a(L, 'nata', 'Nata para cocinar (35 %)', 340, 2, 3, 35, 0, '1 cucharada', 15, 'h'),
+  a(G, 'leche-coco', 'Leche de coco', 190, 2, 3, 19, 0, '1 taza', 100),
+  a(P, 'sardina-fresca', 'Sardinas frescas a la plancha', 190, 21, 0, 11.5, 0, '4 sardinas', 120),
+  a(P, 'anchoas', 'Anchoas en aceite (escurridas)', 210, 29, 0, 10, 0, '4 anchoas', 15),
+  a(P, 'almejas', 'Almejas', 85, 14, 3, 1, 0, '1 ración', 150),
+  a(P, 'rape', 'Rape', 75, 15, 0, 1.5, 0, '1 ración', 200),
+  a(VE, 'setas', 'Setas (de cardo, shiitake…)', 30, 3, 3, 0.4, 2.5, '1 puñado', 100, 'h'),
+  a(CE, 'bulgur', 'Bulgur cocido', 83, 3.1, 14, 0.2, 4.5, '1 plato', 150, 'h'),
+  a(CE, 'pan-rallado', 'Pan rallado / rebozado', 365, 12, 70, 5, 4.5, '2 cucharadas', 20, 'h'),
 ]
+
+const BASE_POR_ID = new Map(BASE.map((x) => [x.id, x]))
+const slug = (t: string) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+
+/** Platos de restaurante: sus macros salen de sumar los ingredientes de la ración */
+function deCarta(): Alimento[] {
+  const vistos = new Set(BASE.map((x) => slug(x.nombre)))
+  const out: Alimento[] = []
+  for (const [nombre, ing, racion] of CARTA) {
+    const clave = slug(nombre)
+    if (vistos.has(clave)) continue
+    vistos.add(clave)
+    let g = 0, kcal = 0, prot = 0, hc = 0, grasa = 0, fibra = 0, hincha = false
+    for (const [id, gr] of ing) {
+      const x = BASE_POR_ID.get(id)
+      if (!x) throw new Error(`Plato «${nombre}»: no existe el alimento ${id}`)
+      g += gr; kcal += (x.kcal * gr) / 100; prot += (x.prot * gr) / 100; hc += (x.hc * gr) / 100; grasa += (x.grasa * gr) / 100; fibra += (x.fibra * gr) / 100
+      hincha ||= x.puedeHinchar
+    }
+    const f = 100 / g, r1 = (n: number) => Math.round(n * f * 10) / 10
+    out.push(a(O, 'r-' + clave, nombre, Math.round(kcal * f), r1(prot), r1(hc), r1(grasa), r1(fibra), racion ?? '1 plato', g, hincha ? 'hu' : 'u'))
+  }
+  return out
+}
+
+export const ALIMENTOS: Alimento[] = [...BASE, ...deCarta()]
 
 export const ALIMENTOS_POR_ID: Map<string, Alimento> = new Map(ALIMENTOS.map((x) => [x.id, x]))
